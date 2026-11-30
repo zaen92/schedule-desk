@@ -663,6 +663,21 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
 .swipe-del svg { width: 20px; height: 20px; }
 .swipe:not(.dragging):not(.open) > .swipe-del { visibility: hidden; }
 .swipe + .swipe > .swipe-body > .habit { border-top: 1px solid var(--line); }
+/* v8: business ledger, priorities */
+.todo3 .why { display: block; font-size: 12px; color: var(--fg3); margin-top: 2px; overflow-wrap: anywhere; }
+.tag-biz { display: inline-block; font-size: 11px; font-weight: 700; color: var(--purple); background: var(--purple-soft); padding: 1px 6px; border-radius: 6px; margin-left: 6px; vertical-align: 1px; }
+.grouplbl { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--fg3); padding: 10px 4px 2px; }
+.grouplbl i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.grouplbl.now i { background: var(--red); } .grouplbl.week i { background: var(--orange); } .grouplbl.later i { background: var(--fg3); }
+.areachip { border: 0; background: var(--gray-soft); border-radius: 10px; padding: 7px 11px; font-size: 13px; color: var(--fg2); font-weight: 500; }
+.areachip[aria-pressed="true"] { background: var(--purple-soft); color: var(--purple); font-weight: 700; }
+.booktabs { margin: 0 0 2px; }
+.taxrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 4px; }
+.taxrow b { display: block; font-weight: 600; font-size: 15px; }
+.taxrow small { display: block; color: var(--fg3); font-size: 12px; }
+.taxrow .dn { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--fg2); white-space: nowrap; }
+.taxrow .dn.soon { color: var(--red); }
+.bigmoney.minus { color: var(--red); }
 </style>
 </head>
 <body>
@@ -845,6 +860,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       <div class="field"><label for="td-repeat">반복</label><select id="td-repeat"><option value="none">반복 안 함</option><option value="daily">매일</option><option value="weekly">매주 (마감 요일마다)</option><option value="monthly">매월 (마감 날짜마다)</option></select></div>
     </div>
     <p class="muted small" id="td-repeat-note" style="margin:0" hidden>체크하면 끝난 걸로 사라지지 않고, 다음 날짜로 넘어가요.</p>
+    <label class="check"><input id="td-biz" type="checkbox"> 사업 할 일 (우선순위를 정할 때 조금 더 앞에 둬요)</label>
     <div class="note err" id="td-err" hidden></div>
     <div class="delopts" id="td-del"></div>
     <div class="actions"><button class="btn big grow" type="button" data-close>취소</button><button class="btn big primary grow" type="submit">저장하기</button></div>
@@ -950,6 +966,17 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       <div class="note" id="hr-msg" hidden></div>
       <button class="btn" type="submit">저장</button>
     </form>
+    <form class="setsec" id="f-biz" novalidate>
+      <h3>사업</h3>
+      <p class="muted small">스마트스토어처럼 사업을 하고 있다면 켜 주세요. 세금 신고 마감이 홈의 디데이와 브리핑에 나와요. 가계부의 사업 장부는 언제나 쓸 수 있어요.</p>
+      <label class="check"><input id="bz-on" type="checkbox"> 사업자예요</label>
+      <div class="field" id="bz-typebox"><span class="lbl">과세 유형</span>
+        <div class="seg2" role="radiogroup" aria-label="과세 유형"><label><input type="radio" name="bztype" value="general" id="bz-general"><span>일반과세자</span></label><label><input type="radio" name="bztype" value="simple" id="bz-simple"><span>간이과세자</span></label></div>
+      </div>
+      <p class="muted small">세금 날짜는 일반적인 기준이에요. 마감이 주말이나 공휴일이면 다음 평일로 미뤄지고, 세무사 안내가 우선이에요.</p>
+      <div class="note" id="bz-msg" hidden></div>
+      <button class="btn" type="submit">저장</button>
+    </form>
     <div class="setsec">
       <h3>화면</h3>
       <div class="seg4" role="group" aria-label="화면 밝기" style="grid-template-columns:repeat(3,1fr)" id="st-theme">
@@ -1025,16 +1052,30 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
         { id: "allowance", name: "용돈", tone: "blue" }, { id: "inc-etc", name: "기타 수입", tone: "blue" },
       ],
     },
+    shop: {
+      coll: "biz",
+      expense: [
+        { id: "goods", name: "사입·매입", tone: "purple" }, { id: "ads", name: "광고·마케팅", tone: "pink" },
+        { id: "fee", name: "수수료", tone: "orange" }, { id: "ship", name: "배송·포장", tone: "teal" },
+        { id: "office", name: "사무·장비", tone: "blue" }, { id: "tax", name: "세금·공과금", tone: "red" },
+        { id: "biz-etc", name: "기타 비용", tone: "gray" },
+      ],
+      income: [
+        { id: "sales", name: "판매 매출", tone: "green" }, { id: "settle", name: "정산 입금", tone: "green" },
+        { id: "refund-in", name: "환급·지원금", tone: "green" }, { id: "biz-inc", name: "기타 수입", tone: "green" },
+      ],
+    },
   };
+  const BOOK_NAME = { personal: "생활비", shop: "사업" };
   const ECAT = Object.fromEntries(ECATS.map(c => [c.id, c]));
   const CAT = {};
   for (const b of Object.values(BOOKS)) for (const c of [...b.expense, ...b.income]) CAT[c.id] = c;
   const METHOD = { card: "카드", cash: "현금", transfer: "계좌이체" };
   const REPEAT = { none: "", daily: "매일", weekdays: "평일마다", weekly: "매주", monthly: "매월" };
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
-  const COLLS = ["events", "ledger", "todos", "routines", "days", "focus", "recurring", "weeks", "ddays"];
+  const COLLS = ["events", "ledger", "todos", "routines", "days", "focus", "recurring", "weeks", "ddays", "biz"];
   const LSK = Object.fromEntries(COLLS.map(c => [c, `schedule-desk.${c}.v1`]));
-  const LS_CATBUDGET = "schedule-desk.catbudget.v1", LS_BUDGET = "schedule-desk.budget.v1", LS_HOURS = "schedule-desk.hours.v1", LS_PREFS = "schedule-desk.prefs.v5", LS_CHAT = "schedule-desk.chat.v1", LS_TIMER = "schedule-desk.timer.v1";
+  const LS_BIZ = "schedule-desk.bizsettings.v1", LS_CATBUDGET = "schedule-desk.catbudget.v1", LS_BUDGET = "schedule-desk.budget.v1", LS_HOURS = "schedule-desk.hours.v1", LS_PREFS = "schedule-desk.prefs.v5", LS_CHAT = "schedule-desk.chat.v1", LS_TIMER = "schedule-desk.timer.v1";
   const MOODS = [
     { id: "sun", name: "맑음", tone: "orange" }, { id: "partly", name: "구름 조금", tone: "teal" },
     { id: "cloud", name: "흐림", tone: "gray" }, { id: "rain", name: "비", tone: "blue" }, { id: "storm", name: "천둥", tone: "purple" },
@@ -1102,14 +1143,14 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
   const firstOfMonth = d => new Date(d.getFullYear(), d.getMonth(), 1);
 
   // ================================================================ state
-  const S = { events: [], ledger: [], todos: [], routines: [], days: [], focus: [], briefings: [], photos: [], recurring: [], weeks: [], ddays: [] };
+  const S = { events: [], ledger: [], todos: [], routines: [], days: [], focus: [], briefings: [], photos: [], recurring: [], weeks: [], ddays: [], biz: [] };
   let jcursor = firstOfMonth(new Date()), wkCursor = null;
   const LS_THEME = "schedule-desk.theme.v1", LS_PALETTE = "schedule-desk.palette.v1";
   let photoCol = null, photoFullCol = null;
-  let budget = 0, catBudget = {}, hours = { ...DEFAULT_HOURS };
+  let budget = 0, catBudget = {}, hours = { ...DEFAULT_HOURS }, biz = { on: false, taxType: "general" };
   let mode = "loading";        // loading | db | local
   let canWrite = true;
-  let cols = {}, budgetDoc = null, hoursDoc = null;
+  let cols = {}, budgetDoc = null, hoursDoc = null, bizDoc = null;
   let prefs = { tab: "today" };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(LS_PREFS) || "{}")); } catch (e) {}
   if (!TABS.includes(prefs.tab)) prefs.tab = "today";
@@ -1159,7 +1200,25 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
   const inMonth = (list, d) => { const k = mkey(d); return list.filter(t => t.date && t.date.startsWith(k)); };
   const sumOf = (list, type) => list.reduce((a, t) => a + (t.type === type ? Number(t.amount) || 0 : 0), 0);
   const daySpend = ds => S.ledger.reduce((a, t) => a + (t.type === "expense" && t.date === ds ? Number(t.amount) || 0 : 0), 0);
-  const openTodos = () => S.todos.filter(t => !t.done).sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || (a.due || "9999").localeCompare(b.due || "9999") || (a.createdAt || "").localeCompare(b.createdAt || ""));
+  // priorities: an AI ranking made today wins; otherwise a simple rule (overdue > due today > starred > due soon > business > rest)
+  const isRanked = t => t.rankedAt === todayStr() && Number.isFinite(Number(t.rank));
+  function todoScore(t) {
+    let sc = 0; const d = t.due ? dayDiff(t.due) : null;
+    if (d !== null) sc += d < 0 ? 100 - d : d === 0 ? 80 : d === 1 ? 60 : d <= 3 ? 40 : d <= 7 ? 25 : 10;
+    if (t.star) sc += 50; if (t.area === "biz") sc += 15;
+    return sc;
+  }
+  function bucketOf(t) {
+    if (isRanked(t) && ["now", "week", "later"].includes(t.bucket)) return t.bucket;
+    const d = t.due ? dayDiff(t.due) : null;
+    if (t.star || (d !== null && d <= 1)) return "now";
+    if ((d !== null && d <= 7) || t.area === "biz") return "week";
+    return "later";
+  }
+  const BUCKET = { now: "먼저 할 일", week: "이번 주에", later: "나중에" };
+  const openTodos = () => S.todos.filter(t => !t.done).sort((a, b) => (isRanked(b) ? 1 : 0) - (isRanked(a) ? 1 : 0)
+    || (isRanked(a) && isRanked(b) ? Number(a.rank) - Number(b.rank) : todoScore(b) - todoScore(a))
+    || (a.createdAt || "").localeCompare(b.createdAt || ""));
   function dueInfo(due) {
     if (!due) return { text: "", cls: "" };
     const diff = dayDiff(due);
@@ -1273,6 +1332,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     try { budget = Number(localStorage.getItem(LS_BUDGET)) || 0; } catch (e) { budget = 0; }
     try { catBudget = normCatBudget(JSON.parse(localStorage.getItem(LS_CATBUDGET) || "{}")); } catch (e) { catBudget = {}; }
     try { hours = normHours(JSON.parse(localStorage.getItem(LS_HOURS) || "null")); } catch (e) {}
+    try { biz = normBiz(JSON.parse(localStorage.getItem(LS_BIZ) || "null")); } catch (e) {}
   }
   function normHours(h) {
     if (!h || !TIME_RE.test(h.start) || !TIME_RE.test(h.end)) return { ...DEFAULT_HOURS, focusGoal: Number(h && h.focusGoal) || DEFAULT_HOURS.focusGoal };
@@ -1305,6 +1365,12 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
   async function saveBudget(n) {
     if (mode === "db") { budgetDoc.set({ monthly: n, updatedAt: new Date().toISOString() }, { merge: true }).catch(writeFailed); return; }
     budget = n; try { localStorage.setItem(LS_BUDGET, String(n)); } catch (e) {} renderAll();
+  }
+  const normBiz = b => ({ on: !!(b && b.on), taxType: b && b.taxType === "simple" ? "simple" : "general" });
+  async function saveBiz(b) {
+    const v = normBiz(b);
+    if (mode === "db") { bizDoc.set({ ...v, updatedAt: new Date().toISOString() }).catch(writeFailed); return; }
+    biz = v; try { localStorage.setItem(LS_BIZ, JSON.stringify(v)); } catch (e) {} renderAll();
   }
   async function saveHours(h) {
     if (mode === "db") { hoursDoc.set({ ...h, updatedAt: new Date().toISOString() }).catch(writeFailed); return; }
@@ -1357,6 +1423,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
         ? { tone: "red", icon: ICON.won, b: `${CAT[x.c].name} 예산을 ${won(x.v - x.b)}원 넘었어요`, s: `예산 ${won(x.b)}원 · 쓴 돈 ${won(x.v)}원`, go: "money" }
         : { tone: "orange", icon: ICON.won, b: `${CAT[x.c].name} 예산의 ${Math.round(x.v / x.b * 100)}%를 썼어요`, s: `${won(x.b - x.v)}원 남았어요`, go: "money" }); }
     for (const x of sortedDdays()) { const d = dayDiff(x.date); if (d === 0) out.push({ tone: "pink", icon: ICON.gift, b: `오늘은 '${x.title}' 날이에요`, s: "디데이" }); else if (d === 1) out.push({ tone: "pink", icon: ICON.gift, b: `내일은 '${x.title}' 날이에요`, s: "D-1" }); }
+    for (const x of taxDdays()) { const d = dayDiff(x.date); if (d === 0 || d === 1 || d === 3 || d === 7) { out.push({ tone: d <= 1 ? "red" : "orange", icon: ICON.won, b: `${d === 0 ? "오늘" : `D-${d}`} ${x.title}`, s: `${dateLbl(x.date)}${x.note ? ` · ${x.note}` : ""}`, go: "money" }); break; } }
     if (new Date().getDate() <= 3) { const pm = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1); out.push({ tone: "purple", icon: ICON.pen, b: `${pm.getMonth() + 1}월 리포트가 준비됐어요`, s: "지출, 몰입, 습관, 일기를 한 장으로", act: "monthly", date: ymd(pm) }); }
     for (const rc of S.recurring) {
       const np = nextPay(rc), dd = dayDiff(np);
@@ -1381,11 +1448,25 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       return fa ? da - db : db - da;
     });
   }
+  function taxDdays() {
+    if (!biz.on) return [];
+    const n = new Date(), y = n.getFullYear(), out = [], simple = biz.taxType === "simple";
+    const push = (title, d, note) => { const ds = ymd(d), diff = dayDiff(ds); if (diff >= 0 && diff <= 75 && !out.some(x => x.date === ds && x.title === title)) out.push({ id: `tax:${ds}:${title}`, title, date: ds, note: note || "", virtual: true }); };
+    for (let k = 0; k < 4; k++) push("전자세금계산서 발급 마감", new Date(y, n.getMonth() + k, 10), "지난달 거래분");
+    for (const yy of [y, y + 1]) {
+      push(simple ? "부가세 신고·납부" : "부가세 2기 확정신고", new Date(yy, 0, 25), simple ? "간이과세자 연 1회" : "7~12월분");
+      if (simple) push("부가세 예정부과 납부", new Date(yy, 6, 25), "고지서를 받은 경우");
+      else { push("부가세 예정고지 납부", new Date(yy, 3, 25), "고지서를 받은 경우"); push("부가세 1기 확정신고", new Date(yy, 6, 25), "1~6월분"); push("부가세 예정고지 납부", new Date(yy, 9, 25), "고지서를 받은 경우"); }
+      push("종합소득세 신고·납부", new Date(yy, 4, 31), "지난해 소득");
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  const allDdays = () => { const t = taxDdays(); return [...sortedDdays().filter(x => dayDiff(x.date) >= 0), ...t].sort((a, b) => dayDiff(a.date) - dayDiff(b.date)).concat(sortedDdays().filter(x => dayDiff(x.date) < 0)); };
   let showAllDd = false;
   function ddayCard() {
-    const list = sortedDdays(), shown = showAllDd ? list : list.slice(0, 4);
+    const list = allDdays(), shown = showAllDd ? list : list.slice(0, 4);
     return `<section class="card"><div class="h2row"><h2>디데이</h2>${canWrite ? `<button class="link blue" type="button" data-act="dday-new">+ 추가</button>` : ""}</div>
-      ${list.length ? `<div>${shown.map(x => { const d = dayDiff(x.date); return swipeWrap("dday", x.id, `<button type="button" class="dday" data-dday="${esc(x.id)}"><span><b>${esc(x.title)}</b><small>${dateLbl(x.date)}</small></span><span class="dn${d === 0 ? " today" : d < 0 ? " past" : ""}">${ddLabel(x.date)}</span></button>`); }).join("")}</div>
+      ${list.length ? `<div>${shown.map(x => { const d = dayDiff(x.date); if (x.virtual) return `<div class="dday"><span><b>${esc(x.title)}</b><small>${dateLbl(x.date)} · 세금 일정${x.note ? ` · ${esc(x.note)}` : ""}</small></span><span class="dn${d === 0 ? " today" : ""}">${ddLabel(x.date)}</span></div>`; return swipeWrap("dday", x.id, `<button type="button" class="dday" data-dday="${esc(x.id)}"><span><b>${esc(x.title)}</b><small>${dateLbl(x.date)}</small></span><span class="dn${d === 0 ? " today" : d < 0 ? " past" : ""}">${ddLabel(x.date)}</span></button>`); }).join("")}</div>
         ${list.length > 4 ? `<button class="link" type="button" data-act="dday-more" style="justify-self:start">${showAllDd ? "접기" : `${list.length - 4}개 더 보기`}</button>` : ""}`
         : `<div class="empty-line">시험, 여행, 기념일처럼 기다리는 날을 넣으면 남은 날을 세어 드려요.</div>`}
     </section>`;
@@ -1411,13 +1492,13 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     const di = dueInfo(t.due), rp = t.repeat && t.repeat !== "none" ? `↻ ${{ daily: "매일", weekly: "매주", monthly: "매월" }[t.repeat] || ""} · ` : "";
     return swipeWrap("todo", t.id, `<div class="todo3${t.done ? " done" : ""}">
       <button type="button" class="chk" data-todo-toggle="${esc(t.id)}" aria-pressed="${!!t.done}" aria-label="${esc(t.text)} ${t.done ? "완료 취소" : "완료"}">${ICON.check}</button>
-      <button type="button" class="ttext" data-todo="${esc(t.id)}"><b>${esc(t.text)}${t.example ? '<span class="tag-ex">예시</span>' : ""}</b>${(di.text || rp) && !t.done ? `<span class="due ${di.cls}">${rp}${di.text}</span>` : ""}</button>
+      <button type="button" class="ttext" data-todo="${esc(t.id)}"><b>${esc(t.text)}${t.area === "biz" ? '<span class="tag-biz">사업</span>' : ""}${t.example ? '<span class="tag-ex">예시</span>' : ""}</b>${(di.text || rp) && !t.done ? `<span class="due ${di.cls}">${rp}${di.text}</span>` : ""}${!t.done && isRanked(t) && t.why ? `<span class="why">${esc(t.why)}</span>` : ""}</button>
       ${t.done ? "<span></span>" : `<button type="button" class="starbtn" data-star="${esc(t.id)}" aria-pressed="${!!t.star}" aria-label="${t.star ? "중요 표시 빼기" : "중요 표시"}">${ICON.star}</button>`}
     </div>`);
   }
-  function txRow(t) {
+  function txRow(t, book = "personal") {
     const c = CAT[t.cat] || CAT.etc, inc = t.type === "income";
-    return swipeWrap("tx", t.id, `<button type="button" class="row" data-tone="${c.tone}" data-tx="personal:${esc(t.id)}">
+    return swipeWrap(book === "shop" ? "btx" : "tx", t.id, `<button type="button" class="row" data-tone="${c.tone}" data-tx="${book}:${esc(t.id)}">
       <span class="ico">${esc(c.name.slice(0, 1))}</span>
       <span><span class="t">${esc(t.memo || c.name)}${t.example ? '<span class="tag-ex">예시</span>' : ""}</span><span class="s">${esc(c.name)}${t.method ? " · " + (METHOD[t.method] || "") : ""}</span></span>
       <span class="r${inc ? " plus" : ""}">${inc ? "+" : "-"}${won(t.amount)}원</span></button>`);
@@ -1471,16 +1552,20 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       <section class="card" id="habits"><div class="h2row"><h2>이번 주 습관</h2>${canWrite ? `<button class="link blue" type="button" data-act="routines">관리</button>` : ""}</div>
         <div>${rts.length ? rts.map(r => habitRow(r, days, today)).join("") : `<div class="empty-line">지키고 싶은 습관을 '관리'에서 추가해 보세요. 매일, 요일, 주 몇 회 중에 고를 수 있어요.</div>`}</div>
       </section>
-      <section class="card"><div class="h2row"><h2>할 일 <span class="pct">${open.length}개 남음</span></h2></div>
-        <div>${rest.length ? rest.slice(0, 10).map(todoRow).join("") : `<div class="empty-line">${open.length ? "남은 할 일은 모두 중요한 일에 올라가 있어요." : "남은 할 일이 없어요."}</div>`}</div>
-        ${rest.length > 10 ? `<div class="muted small">그 밖에 ${rest.length - 10}개 더 있어요</div>` : ""}
-        ${canWrite ? `<form class="addtodo" data-keep="todoadd" data-addtodo autocomplete="off"><input name="text" type="text" maxlength="200" placeholder="할 일 추가" aria-label="새 할 일"><div class="duepick wide-on-phone" role="group" aria-label="마감일"><span class="lbl">마감</span><button type="button" data-due="">없음</button><button type="button" data-due="0">오늘</button><button type="button" data-due="1">내일</button><label class="duedate">${ICON.cal || ""}<span>날짜</span><input name="due" type="date" aria-label="마감일 고르기"></label></div><button class="btn primary" type="submit">추가</button></form>` : ""}
+      <section class="card"><div class="h2row"><h2>할 일 <span class="pct">${open.length}개 남음</span></h2>${canWrite && rest.length > 1 && sample ? `<button class="link blue" type="button" data-act="prioritize" id="prio-btn">AI로 순서 정리</button>` : ""}</div>
+        <div>${rest.length ? (() => { const shown = rest.slice(0, 12), groups = ["now", "week", "later"].map(k => [k, shown.filter(t => bucketOf(t) === k)]).filter(g => g[1].length);
+          return groups.map(([k, list]) => `${groups.length > 1 ? `<div class="grouplbl ${k}"><i></i>${BUCKET[k]}</div>` : ""}${list.map(todoRow).join("")}`).join(""); })()
+          : `<div class="empty-line">${open.length ? "남은 할 일은 모두 중요한 일에 올라가 있어요." : "남은 할 일이 없어요."}</div>`}</div>
+        ${rest.length > 12 ? `<div class="muted small">그 밖에 ${rest.length - 12}개 더 있어요</div>` : ""}
+        ${rest.some(isRanked) ? `<div class="muted small">오늘 AI가 정한 순서예요. 할 일이 바뀌면 다시 정리해 주세요.</div>` : ""}
+        ${canWrite ? `<form class="addtodo" data-keep="todoadd" data-addtodo autocomplete="off"><input name="text" type="text" maxlength="200" placeholder="할 일 추가" aria-label="새 할 일"><div class="duepick wide-on-phone" role="group" aria-label="마감일"><span class="lbl">마감</span><button type="button" data-due="">없음</button><button type="button" data-due="0">오늘</button><button type="button" data-due="1">내일</button><label class="duedate">${ICON.cal || ""}<span>날짜</span><input name="due" type="date" aria-label="마감일 고르기"></label><button type="button" class="areachip" data-area aria-pressed="false">사업</button><input type="hidden" name="area" value=""></div><button class="btn primary" type="submit">추가</button></form>` : ""}
         ${done.length ? `<div class="h2row"><span class="muted small">끝낸 일 ${done.length}개</span><button class="link" type="button" data-act="toggle-done">${showDone ? "접기" : "펼치기"}</button></div>${showDone ? `<div>${done.slice(0, 20).map(todoRow).join("")}</div>` : ""}` : ""}
       </section>
       <section class="card"><div class="h2row"><h2>이번 달 생활비</h2>${moreLink('data-goto="money"', "가계부")}</div>
         <div class="bigmoney">${won(spent)}<small>원</small></div>
         ${budget > 0 ? `<div class="meter ${spent > budget ? "over" : spent / budget >= .8 ? "warn" : ""}"><i style="width:${Math.min(100, spent / budget * 100)}%"></i></div><div class="h2row small"><span class="muted">예산 ${won(budget)}원</span><span class="muted">${spent > budget ? `${won(spent - budget)}원 초과` : `${won(budget - spent)}원 남음`}</span></div>` : ""}
         <div class="muted small">오늘 ${daySpend(today) ? `${won(daySpend(today))}원 썼어요` : "아직 쓴 돈이 없어요"}</div>
+        ${(() => { const bl = inMonth(S.biz, new Date()); if (!bl.length) return ""; const n = sumOf(bl, "income") - sumOf(bl, "expense"); return `<div class="h2row small" style="border-top:1px solid var(--line);padding-top:10px"><span class="muted">이번 달 사업 순이익</span><b class="${n < 0 ? "minus" : "plus"}">${n < 0 ? "−" : "+"}${won(Math.abs(n))}원</b></div>`; })()}
       </section>
       ${canWrite && hasExamples() ? `<section class="card"><h2>예시 데이터</h2><p class="muted small" style="margin:0">'예시' 표시가 붙은 항목은 처음 보여 드리려고 넣어 둔 샘플이에요. 직접 쓰기 시작하면 지워 주세요.</p><button class="btn danger" type="button" data-act="clear-ex">예시 모두 지우기</button></section>` : ""}`;
   }
@@ -1672,8 +1757,52 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
         : `<div class="empty-line">월세, 통신비, 구독료처럼 매달 나가는 돈을 넣어 두면 결제일에 가계부에 자동으로 기록해요.</div>`}
     </section>`;
   }
+  function bookTabs() {
+    return `<div class="seg2 booktabs" role="group" aria-label="장부"><button type="button" class="jv" data-act="book-view" data-book="personal" aria-pressed="${prefs.book !== "shop"}">생활비</button><button type="button" class="jv" data-act="book-view" data-book="shop" aria-pressed="${prefs.book === "shop"}">사업</button></div>`;
+  }
+  function taxCard() {
+    const list = taxDdays();
+    return `<section class="card"><div class="h2row"><h2>세금·신고 마감</h2>${canWrite ? `<button class="link blue" type="button" data-act="settings">설정</button>` : ""}</div>
+      ${!biz.on ? `<div class="empty-line">설정의 '사업'에서 사업자를 켜면 부가세·종합소득세·세금계산서 마감을 여기와 디데이에 보여 드려요.</div>`
+        : list.length ? `<div>${list.slice(0, 4).map(x => { const d = dayDiff(x.date); return `<div class="taxrow"><span><b>${esc(x.title)}</b><small>${dateLbl(x.date)}${x.note ? ` · ${esc(x.note)}` : ""}</small></span><span class="dn${d <= 7 ? " soon" : ""}">${ddLabel(x.date)}</span></div>`; }).join("")}</div>` : `<div class="empty-line">두 달 안에 다가오는 신고 마감이 없어요.</div>`}
+    </section>`;
+  }
+  function renderBiz(y, m) {
+    const list = inMonth(S.biz, lcursor), inc = sumOf(list, "income"), exp = sumOf(list, "expense"), net = inc - exp;
+    const pl = inMonth(S.biz, new Date(y, m - 2, 1)), pnet = sumOf(pl, "income") - sumOf(pl, "expense");
+    const isCur = mkey(lcursor) === mkey(new Date());
+    const byCat = {}; for (const t of list) if (t.type === "expense") byCat[t.cat] = (byCat[t.cat] || 0) + (Number(t.amount) || 0);
+    const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    const byDay = {}; for (const t of list) (byDay[t.date] ||= []).push(t);
+    const days = Object.keys(byDay).sort().reverse();
+    return `
+      ${appbar("가계부", searchBtn + addBtn("new-tx", "기록", ' data-book="shop"'))}
+      ${bookTabs()}
+      <section class="card">
+        <div class="h2row"><div class="monthnav"><button class="iconbtn" type="button" data-month="-1" aria-label="지난달">${ICON.left}</button><b>${y}년 ${m}월</b><button class="iconbtn" type="button" data-month="1" aria-label="다음 달">${ICON.right}</button></div>
+          ${!isCur ? `<button class="link blue" type="button" data-month="0">이번 달</button>` : ""}</div>
+        <div><div class="muted small">${m}월 순이익 (매출 − 비용)</div><div class="bigmoney${net < 0 ? " minus" : ""}">${net < 0 ? "−" : ""}${won(Math.abs(net))}<small>원</small></div>
+          ${pl.length ? `<div class="muted small">지난달 순이익 ${pnet < 0 ? "−" : ""}${won(Math.abs(pnet))}원</div>` : ""}</div>
+        <div class="kv"><div><span>매출·입금</span><b class="plus">+${won(inc)}원</b></div><div><span>비용</span><b>${won(exp)}원</b></div></div>
+        ${inc ? `<div class="muted small">매출의 ${Math.round(exp / inc * 100)}%가 비용으로 나갔어요</div>` : ""}
+      </section>
+      ${taxCard()}
+      <section class="card"><h2>비용은 어디에</h2>
+        ${cats.length ? `<div class="catbar">${cats.map(([c, v]) => `<i data-tone="${(CAT[c] || CAT["biz-etc"]).tone}" style="flex:${v}"></i>`).join("")}</div>
+          <div>${cats.map(([c, v]) => { const cc = CAT[c] || CAT["biz-etc"]; return `<div class="row" data-tone="${cc.tone}"><span class="ico">${esc(cc.name.slice(0, 1))}</span><span class="t">${esc(cc.name)}<span class="pct">${Math.round(v / exp * 100)}%</span></span><span class="r">${won(v)}원</span></div>`; }).join("")}</div>`
+          : `<div class="empty-line">${m}월에는 아직 비용 기록이 없어요. 사입, 광고비, 수수료, 택배비를 넣어 두면 순이익이 보여요.</div>`}
+      </section>
+      <section class="card"><h2>사업 내역</h2>
+        ${days.length ? days.map(ds => {
+          const items = byDay[ds].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+          const o = sumOf(items, "expense"), i = sumOf(items, "income");
+          return `<div class="daygroup"><div class="daylabel"><span>${dayName(ds)}</span><span class="num">${i ? `+${won(i)}` : ""}${i && o ? " / " : ""}${o ? `-${won(o)}` : ""}${i || o ? "원" : ""}</span></div>${items.map(t => txRow(t, "shop")).join("")}</div>`;
+        }).join("") : `<div class="empty-line">내역이 없어요. 영수증이나 정산 화면을 찍어서 넣어도 되고, 비서에게 "오늘 사입 30만원"처럼 말해도 돼요.</div>`}
+      </section>`;
+  }
   function renderMoney() {
     const y = lcursor.getFullYear(), m = lcursor.getMonth() + 1;
+    if (prefs.book === "shop") { $("tab-money").innerHTML = renderBiz(y, m); fitNumbers(); return; }
     const list = inMonth(S.ledger, lcursor), inc = sumOf(list, "income"), exp = sumOf(list, "expense");
     const prevExp = sumOf(inMonth(S.ledger, new Date(y, m - 2, 1)), "expense");
     let cmp = "";
@@ -1697,6 +1826,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     const days = Object.keys(byDay).sort().reverse();
     $("tab-money").innerHTML = `
       ${appbar("가계부", searchBtn + `<button class="btn sm" type="button" data-act="monthly" data-date="${ymd(lcursor)}">리포트</button>` + addBtn("new-tx", "기록", ' data-book="personal"'))}
+      ${bookTabs()}
       <section class="card">
         <div class="h2row"><div class="monthnav"><button class="iconbtn" type="button" data-month="-1" aria-label="지난달">${ICON.left}</button><b>${y}년 ${m}월</b><button class="iconbtn" type="button" data-month="1" aria-label="다음 달">${ICON.right}</button></div>
           ${!isCur ? `<button class="link blue" type="button" data-month="0">이번 달</button>` : ""}</div>
@@ -1756,6 +1886,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
   // due-date chips on the quick add form: 없음 / 오늘 / 내일 / 날짜 (the date field sits invisibly over the last chip)
   function syncDue() {
     document.querySelectorAll(".duepick").forEach(g => {
+      const ai_ = g.querySelector('input[name="area"]'), ab = g.querySelector(".areachip"); if (ai_ && ab) ab.setAttribute("aria-pressed", String(ai_.value === "biz"));
       const v = g.querySelector('input[name="due"]').value, diff = v ? dayDiff(v) : null;
       g.querySelectorAll("[data-due]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.due === "" ? !v : diff === +b.dataset.due)));
       const other = !!v && diff !== 0 && diff !== 1, d = other ? parse(v) : null;
@@ -1769,6 +1900,12 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     inp.value = b.dataset.due === "" ? "" : ymd(addDays(new Date(), +b.dataset.due)); syncDue();
   });
   document.addEventListener("input", e => { if (e.target.closest && e.target.closest(".duepick")) syncDue(); });
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest(".areachip[data-area]"); if (!b) return;
+    const inp = b.closest(".duepick").querySelector('input[name="area"]'), on = inp.value !== "biz";
+    inp.value = on ? "biz" : ""; b.setAttribute("aria-pressed", String(on));
+  });
+  document.querySelectorAll(".duepick").forEach(g => { const inp = g.querySelector('input[name="area"]'), b = g.querySelector(".areachip"); if (inp && b) b.setAttribute("aria-pressed", String(inp.value === "biz")); });
   document.addEventListener("change", e => { if (e.target.closest && e.target.closest(".duepick")) syncDue(); });
   try { document.fonts.ready.then(fitNumbers); } catch (e) {}
   function goto(tab) { if (!TABS.includes(tab)) return; prefs.tab = tab; savePrefs(); renderAll(); window.scrollTo({ top: 0 }); }
@@ -1898,7 +2035,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     $("tx-memo").placeholder = book === "shop" ? "예: 쿠션커버 50개 매입" : "예: 점심 김치찌개";
     $("tx-date").value = t.date; $("tx-method").value = t.method || "card";
     showErr("tx-err", "");
-    $("tx-scanrow").hidden = !isNew || book !== "personal"; scanNote("");
+    $("tx-scanrow").hidden = !isNew; scanNote("");
     if (isNew) $("tx-del").innerHTML = "";
     else delButtons("tx-del", "내역 삭제", async () => {
       const snap = { ...t };
@@ -1915,7 +2052,15 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     if (!ai.key) { showErr("tx-err", "영수증을 읽으려면 설정에서 Gemini API 키를 먼저 넣어 주세요."); return; }
     $("tx-file").click();
   });
-  const RECEIPT_PROMPT = () => `이 사진은 영수증, 카드 결제 문자, 또는 결제 화면 캡처야. 읽어서 가계부 한 건으로 정리해.
+  const RECEIPT_PROMPT = (book = "personal") => book === "shop" ? `이 사진은 영수증, 세금계산서, 카드 결제 문자, 정산 내역, 또는 주문 화면 캡처야. 사업 장부 한 건으로 정리해.
+오늘은 ${todayStr()}. 날짜에 연도가 없으면 오늘과 가장 가까운 과거 날짜로 정해.
+반드시 JSON 하나만 답해: {"ok":true,"kind":"expense","amount":0,"merchant":"","items":"","date":"YYYY-MM-DD","cat":"goods","method":"card"}
+- amount: 실제 낸 돈 또는 받은 돈(합계, 승인 금액, 정산 금액). 원 단위 정수.
+- merchant: 거래처 이름을 짧게. items: 품목이나 내용을 짧게. 모르면 빈 문자열.
+- 비용 cat: goods(상품 사입, 원재료) ads(광고, 마케팅) fee(판매 수수료, 결제 수수료) ship(택배, 포장재) office(사무용품, 장비, 소프트웨어) tax(세금, 공과금, 보험) biz-etc 중 하나.
+- 수입이면 kind "income"에 cat: sales(판매 매출) settle(플랫폼 정산 입금) refund-in(환급, 지원금) biz-inc 중 하나.
+- method: card cash transfer 중 하나. 모르면 transfer.
+- 거래 내역이 아니거나 금액을 읽을 수 없으면 {"ok":false,"reason":"짧은 이유"}.` : `이 사진은 영수증, 카드 결제 문자, 또는 결제 화면 캡처야. 읽어서 가계부 한 건으로 정리해.
 오늘은 ${todayStr()}. 날짜에 연도가 없으면 오늘과 가장 가까운 과거 날짜로 정해.
 반드시 JSON 하나만 답해: {"ok":true,"kind":"expense","amount":0,"merchant":"","items":"","date":"YYYY-MM-DD","cat":"food","method":"card"}
 - amount: 최종 결제 금액(합계, 받을 금액, 승인 금액). 원 단위 정수. 할인 전 금액이나 부가세가 아니라 실제로 낸 돈.
@@ -1931,11 +2076,11 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     try {
       const img = await loadImage(f);
       const jpg = toJpeg(img, 1600, 1200000);
-      const res = await geminiJson(RECEIPT_PROMPT(), { images: [{ mime: "image/jpeg", data: jpg.data.split(",")[1] }] });
+      const res = await geminiJson(RECEIPT_PROMPT(txEdit.book), { images: [{ mime: "image/jpeg", data: jpg.data.split(",")[1] }] });
       if (!res || res.ok === false || !(Number(res.amount) > 0)) { showErr("tx-err", res && res.reason ? `읽지 못했어요: ${res.reason}` : "금액을 찾지 못했어요. 영수증 전체가 나오게 밝은 곳에서 다시 찍어 주세요."); return; }
       if ($("f-tx").closest(".sheet-wrap").hidden) return;
       const kind = res.kind === "income" ? "income" : "expense", book = txEdit.book;
-      const cat = BOOKS[book][kind].some(c => c.id === res.cat) ? res.cat : kind === "income" ? "inc-etc" : "etc";
+      const cat = BOOKS[book][kind].some(c => c.id === res.cat) ? res.cat : BOOKS[book][kind][BOOKS[book][kind].length - 1].id;
       $("tx-exp").checked = kind === "expense"; $("tx-inc").checked = kind === "income";
       renderTxCats(book, kind, cat);
       $("tx-amount").value = won(Math.round(Number(res.amount)));
@@ -1974,7 +2119,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     if (!canWrite) return;
     tdEdit = t;
     $("td-head").textContent = "할 일 편집"; $("td-text").value = t.text || ""; $("td-due").value = t.due || ""; $("td-duebox").hidden = false;
-    $("td-repeat").value = t.repeat || "none"; $("td-repeat-note").hidden = $("td-repeat").value === "none";
+    $("td-repeat").value = t.repeat || "none"; $("td-repeat-note").hidden = $("td-repeat").value === "none"; $("td-biz").checked = t.area === "biz";
     showErr("td-err", "");
     delButtons("td-del", "할 일 삭제", async () => {
       const snap = { ...t };
@@ -1988,7 +2133,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     const text = $("td-text").value.trim();
     if (!text) { showErr("td-err", "할 일을 적어 주세요."); return $("td-text").focus(); }
     const repeat = $("td-repeat").value, due = $("td-due").value || (repeat !== "none" ? todayStr() : "");
-    try { await put("todos", { ...tdEdit, text, due, repeat }); closeSheet("sh-todo"); toast("저장했어요"); }
+    try { await put("todos", { ...tdEdit, text, due, repeat, area: $("td-biz").checked ? "biz" : "" }); closeSheet("sh-todo"); toast("저장했어요"); }
     catch (ex) { showErr("td-err", saveErr(ex)); }
   });
   $("td-repeat").addEventListener("change", () => { $("td-repeat-note").hidden = $("td-repeat").value === "none"; });
@@ -2228,6 +2373,8 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
         .map(d => ({ kind: "day", item: d, t: entryLine(d) || (MOOD[d.mood] || {}).name || "기록", s: `${dateLbl(d.id)}${entryNext(d) ? " · 내일 먼저 " + entryNext(d) : ""}` }))],
       ["가계부", S.ledger.filter(t => hit([t.memo, (CAT[t.cat] || {}).name, String(t.amount), won(t.amount), t.date, METHOD[t.method]].join(" "))).sort(byDate)
         .map(t => ({ kind: "tx", item: t, t: t.memo || (CAT[t.cat] || CAT.etc).name, s: `${dateLbl(t.date)} · ${(CAT[t.cat] || CAT.etc).name}`, r: `${t.type === "income" ? "+" : "-"}${won(t.amount)}원` }))],
+      ["사업 장부", S.biz.filter(t => hit([t.memo, (CAT[t.cat] || {}).name, String(t.amount), won(t.amount), t.date, METHOD[t.method]].join(" "))).sort(byDate)
+        .map(t => ({ kind: "btx", item: t, t: t.memo || (CAT[t.cat] || CAT["biz-etc"]).name, s: `${dateLbl(t.date)} · 사업 · ${(CAT[t.cat] || CAT["biz-etc"]).name}`, r: `${t.type === "income" ? "+" : "-"}${won(t.amount)}원` }))],
       ["고정 지출", S.recurring.filter(x => hit([x.name, String(x.amount), won(x.amount), (CAT[x.cat] || {}).name].join(" ")))
         .map(x => ({ kind: "rec", item: x, t: x.name, s: `매달 ${x.day}일`, r: `${won(x.amount)}원` }))],
       ["디데이", sortedDdays().filter(x => hit([x.title, x.date].join(" "))).map(x => ({ kind: "dday", item: x, t: x.title, s: dateLbl(x.date), r: ddLabel(x.date) }))],
@@ -2251,6 +2398,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     else if (h.kind === "todo") openTask(h.item);
     else if (h.kind === "day") openReview(h.item.id);
     else if (h.kind === "tx") openTx(h.item, false, "personal");
+    else if (h.kind === "btx") { prefs.book = "shop"; savePrefs(); openTx(h.item, false, "shop"); }
     else if (h.kind === "rec") openRec(h.item, false);
     else if (h.kind === "dday") openDday(h.item, false);
     else if (h.kind === "habit") openRoutines();
@@ -2369,8 +2517,52 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     else { const now = new Date(), last = new Date(moCursor.getFullYear(), moCursor.getMonth() + 1, 0); $("sh-monthly").hidden = true; openWeekly(last < now ? last : now); }
   });
 
+  // ---- AI priorities for the to-do list
+  function prioPrompt() {
+    const today = todayStr(), list = openTodos();
+    const todos = list.map(t => `id=${t.id} | ${t.text} | 마감 ${t.due ? `${t.due} (${dueInfo(t.due).text || dayName(t.due)})` : "없음"} | ${t.star ? "별표 " : ""}${t.area === "biz" ? "사업 " : ""}${t.repeat && t.repeat !== "none" ? `반복 ${t.repeat} ` : ""}| 만든 날 ${String(t.createdAt || "").slice(0, 10)}`);
+    const ev = [0, 1, 2].map(i => { const ds = ymd(addDays(new Date(), i)); return `${dayName(ds)}: ${eventsOn(ds).map(e => `${e.allDay ? "종일" : e.start} ${e.title}`).join(", ") || "없음"}`; });
+    const st = weekStats(weekDays(new Date()));
+    return `너는 사용자의 개인 비서야. 아래 할 일에 우선순위를 매겨. 오늘은 ${today} (${DOW[new Date().getDay()]}) ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}.
+${biz.on || list.some(t => t.area === "biz") ? "사용자는 스마트스토어 사업자야. 매출·고객·발송·정산과 이어지는 일은 생활 일보다 앞에 둬." : ""}
+기준: 1) 마감이 지났거나 오늘인 것 2) 별표(중요) 3) 늦으면 손해가 커지는 것(돈, 고객, 신고) 4) 짧게 끝나는 것은 묶어서 앞에 5) 마감 없는 오래된 일은 뒤로.
+오늘 남은 일정이 많으면 now에는 2~4개만 넣어.
+
+[할 일]
+${todos.join("\n")}
+
+[가까운 일정]
+${ev.join("\n")}
+이번 주 빈 시간 ${hm(st.free)}
+
+반드시 JSON 하나만 답해. 모든 id를 빠짐없이 넣어:
+{"order":[{"id":"","bucket":"now|week|later","why":"15자 안팎 이유"}],"note":"사용자에게 한 문장"}`;
+  }
+  async function applyPriority(res) {
+    const order = res && Array.isArray(res.order) ? res.order : [], today = todayStr(), open = openTodos();
+    if (!order.length) throw new Error("정리 결과가 비어 있어요");
+    let i = 0; const seen = new Set(), writes = [];
+    for (const o of order) {
+      const t = open.find(x => x.id === o.id); if (!t || seen.has(t.id)) continue; seen.add(t.id);
+      writes.push(put("todos", { ...t, rank: i++, bucket: ["now", "week", "later"].includes(o.bucket) ? o.bucket : "week", why: String(o.why || "").slice(0, 60), rankedAt: today }));
+    }
+    for (const t of open) if (!seen.has(t.id)) writes.push(put("todos", { ...t, rank: i++, bucket: bucketOf(t), why: "", rankedAt: today }));
+    await Promise.all(writes);
+    return seen.size;
+  }
+  let prioBusy = false;
+  async function prioritize() {
+    if (!canWrite || prioBusy) return;
+    if (!sample) { toast("Gemini 키가 없어서 마감일과 별표 기준으로 정렬해요"); return; }
+    if (openTodos().length < 2) { toast("정리할 할 일이 2개는 있어야 해요"); return; }
+    prioBusy = true; const b = $("prio-btn"); if (b) { b.disabled = true; b.textContent = "정리하는 중…"; }
+    try { const res = await geminiJson(prioPrompt()); await applyPriority(res); toast(res.note ? String(res.note).slice(0, 90) : "할 일 순서를 정리했어요"); }
+    catch (e) { toast(e && e.code === "overloaded" ? "구글 서버가 붐벼요. 잠시 뒤에 다시 눌러 주세요" : e && e.code === "rate_limited" ? "Gemini 사용 한도에 걸렸어요. 잠시 뒤에 다시 해 주세요" : "순서를 정리하지 못했어요. 잠시 뒤에 다시 해 주세요"); }
+    finally { prioBusy = false; renderAll(); }
+  }
+
   // ---- swipe to delete
-  const SWIPE = { todo: ["todos", x => x.text, "할 일"], tx: ["ledger", x => x.memo || (CAT[x.cat] || CAT.etc).name, "내역"], habit: ["routines", x => x.text, "습관"], dday: ["ddays", x => x.title, "디데이"], rec: ["recurring", x => x.name, "고정 지출"] };
+  const SWIPE = { todo: ["todos", x => x.text, "할 일"], tx: ["ledger", x => x.memo || (CAT[x.cat] || CAT.etc).name, "내역"], btx: ["biz", x => x.memo || (CAT[x.cat] || CAT.etc).name, "사업 내역"], habit: ["routines", x => x.text, "습관"], dday: ["ddays", x => x.title, "디데이"], rec: ["recurring", x => x.name, "고정 지출"] };
   const SW_W = 64;
   let sw = null, swOpen = null, swEat = false, swEatTimer = 0, swEatOnUp = false;
   const swBody = w => w.querySelector(":scope > .swipe-body");
@@ -2706,7 +2898,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     const ev = t.closest("[data-ev]");
     if (ev) { const o = S.events.find(x => x.id === ev.dataset.ev); if (o) openEvent(o, ev.dataset.date, false); return; }
     const tx = t.closest("[data-tx]");
-    if (tx) { const id = tx.dataset.tx.split(":")[1]; const o = S.ledger.find(x => x.id === id); if (o) openTx(o, false, "personal"); return; }
+    if (tx) { const [book, id] = tx.dataset.tx.split(":"); const bk = BOOKS[book] ? book : "personal"; const o = S[BOOKS[bk].coll].find(x => x.id === id); if (o) openTx(o, false, bk); return; }
     const tg = t.closest("[data-todo-toggle]"); if (tg) return toggleTodo(tg.dataset.todoToggle);
     const sr = t.closest("[data-star]"); if (sr) return toggleStar(sr.dataset.star);
     const td = t.closest("[data-todo]"); if (td) { const o = S.todos.find(x => x.id === td.dataset.todo); if (o) openTask(o); return; }
@@ -2736,9 +2928,11 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       const act = actEl.dataset.act;
       if (act === "new-event") return newEvent(actEl.dataset.date);
       if (act === "new-fixed") return openEvent({ id: newId(), title: "", cat: "work", date: schedSel, allDay: false, start: "09:00", end: "18:00", repeat: "weekly" }, null, true);
-      if (act === "new-tx") return newTx("personal");
+      if (act === "new-tx") return newTx(actEl.dataset.book === "shop" ? "shop" : "personal");
       if (act === "budget") return openBudget();
       if (act === "search") return openSearch();
+      if (act === "prioritize") return prioritize();
+      if (act === "book-view") { prefs.book = actEl.dataset.book === "shop" ? "shop" : "personal"; savePrefs(); return renderMoney(); }
       if (act === "monthly") return openMonthly(actEl.dataset.date ? parse(actEl.dataset.date) : new Date());
       if (act === "catbudget") return openCatBudget();
       if (act === "dday-new") return openDday({ id: newId(), title: "", date: ymd(addDays(new Date(), 30)) }, true);
@@ -2795,10 +2989,10 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     const f = e.target;
     if (f.matches("[data-addtodo]")) {
       e.preventDefault();
-      const text = f.elements.text.value.trim(), due = f.elements.due.value || "";
+      const text = f.elements.text.value.trim(), due = f.elements.due.value || "", area = f.elements.area.value === "biz" ? "biz" : "";
       if (!text) return f.elements.text.focus();
-      f.elements.text.value = ""; f.elements.due.value = ""; syncDue();
-      try { await put("todos", { id: newId(), text, due, done: false, createdAt: new Date().toISOString() }); toast("할 일을 추가했어요"); }
+      f.elements.text.value = ""; f.elements.due.value = ""; f.elements.area.value = ""; syncDue();
+      try { await put("todos", { id: newId(), text, due, area, done: false, createdAt: new Date().toISOString() }); toast(area ? "사업 할 일을 추가했어요" : "할 일을 추가했어요"); }
       catch (ex) { toast(saveErr(ex)); }
     } else if (f.matches('[data-keep="focusform"]')) { e.preventDefault(); startFocus(); }
   });
@@ -2875,7 +3069,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       for (const e of eventsOn(ds)) occ.push(`${ds} ${e.allDay ? "종일" : e.start + (e.end ? "~" + e.end : "")} | ${e.title} | ${isFixed(e) ? "반복" : "한번"} | id=${e.id}${e.location ? " | " + e.location : ""}`);
     }
     const base = S.events.slice(0, 200).map(e => `id=${e.id} | ${e.title} | 시작일 ${e.date} | ${e.allDay ? "종일" : e.start + "~" + (e.end || "")} | 분류 ${e.cat} | 반복 ${e.repeat || "none"}${e.until ? "~" + e.until : ""}`);
-    const todos = [...openTodos(), ...S.todos.filter(t => t.done).slice(-10)].map(t => `id=${t.id} | ${t.text} | 마감 ${t.due || "없음"}${t.repeat && t.repeat !== "none" ? ` | 반복 ${t.repeat}` : ""} | ${t.done ? "완료" : "미완료"}`);
+    const todos = [...openTodos(), ...S.todos.filter(t => t.done).slice(-10)].map(t => `id=${t.id} | ${t.text}${t.area === "biz" ? " | 사업" : ""} | 마감 ${t.due || "없음"}${t.repeat && t.repeat !== "none" ? ` | 반복 ${t.repeat}` : ""} | ${t.done ? "완료" : "미완료"}`);
     const rd = d.routinesDone || [];
     const rts = routineList().map(r => `id=${r.id} | ${r.text} | 주기 ${habitSched(r)}${habitFreq(r) === "weekly" ? ` (이번 주 ${habitWeekCount(r, n)}회 함)` : ""} | 오늘 ${rd.includes(r.id) ? "체크함" : habitDueOn(r, today) ? "아직" : "쉬는 요일"} | ${habitStreak(r) || "연속 없음"}`);
     const ws = weekStart(n), st = weekStats(weekDays(n));
@@ -2916,6 +3110,7 @@ ${reviews.join("\n") || "없음"}
 
 [디데이]
 ${sortedDdays().map(x => `id=${x.id} | ${x.title} | ${x.date} | ${ddLabel(x.date)}`).join("\n") || "없음"}
+${biz.on ? `\n[사업자 세금 일정 (${biz.taxType === "simple" ? "간이" : "일반"}과세자)]\n${taxDdays().map(x => `${x.title} | ${x.date} | ${ddLabel(x.date)}`).join("\n") || "두 달 안에는 없음"}` : ""}
 
 [고정 지출 (매달)]
 ${S.recurring.map(x => `id=${x.id} | ${x.name} | 매달 ${x.day}일 | ${x.amount}원 | 다음 결제 ${nextPay(x)}`).join("\n") || "없음"}
@@ -2926,7 +3121,12 @@ ${S.recurring.map(x => `id=${x.id} | ${x.name} | 매달 ${x.day}일 | ${x.amount
 이번 달 분류별: ${catSum(mt)} / 지난달 지출 ${sumOf(pm, "expense")}원 (${catSum(pm)})
 오늘 지출 ${daySpend(today)}원
 최근 내역:
-${recent.join("\n") || "없음"}`;
+${recent.join("\n") || "없음"}
+
+[사업 장부 (스마트스토어 등)]
+${(() => { const bl = inMonth(S.biz, n), bi = sumOf(bl, "income"), be = sumOf(bl, "expense"); const bc = {}; for (const t of bl) if (t.type === "expense") bc[t.cat] = (bc[t.cat] || 0) + Number(t.amount || 0);
+  const rec = [...S.biz].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 15).map(t => `id=${t.id} | ${t.date} | ${t.type === "income" ? "수입" : "비용"} ${t.amount}원 | ${(CAT[t.cat] || CAT["biz-etc"]).name} | ${t.memo || ""}`);
+  return `이번 달 매출·입금 ${bi}원, 비용 ${be}원, 순이익 ${bi - be}원 / 비용 분류: ${Object.entries(bc).sort((a, b) => b[1] - a[1]).map(([c, v]) => `${(CAT[c] || CAT["biz-etc"]).name} ${v}원`).join(", ") || "없음"}\n최근 내역:\n${rec.join("\n") || "없음"}`; })()}`;
   }
   const RULES = `너는 사용자의 개인 비서야. 한국어 존댓말(해요체)로 짧고 다정하게 답해.
 사용자의 일정(반복 일정과 한 번짜리 일정), 습관, 할 일, 몰입 세션(사용자가 "집중"이라고 말해도 같은 뜻), 일기, 가계부 데이터가 아래에 있어. 이 데이터만 근거로 답하고 없는 사실은 지어내지 마.
@@ -2954,6 +3154,7 @@ ${recent.join("\n") || "없음"}`;
 분류 코드:
 일정 cat: work(업무·회사) meet(약속) life(개인·가족·집안일) health(건강·운동·병원) study(공부·독서)
 지출 cat: food cafe transport shopping housing medical leisure edu etc / 수입 cat: salary side allowance inc-etc
+사업 장부(book shop) 비용 cat: goods(사입·매입) ads(광고) fee(수수료) ship(배송·포장) office(사무·장비) tax(세금·공과금) biz-etc / 수입 cat: sales(판매 매출) settle(정산 입금) refund-in biz-inc
 method: card cash transfer
 에너지 level: 1(바닥)~5(가득)
 마음 날씨 mood: sun(맑음) partly(구름 조금) cloud(흐림) rain(비) storm(천둥)
@@ -2965,7 +3166,8 @@ action 형식:
 {"type":"update_event","id":"","changes":{"date":"","start":"","end":"","title":"","location":"","allDay":false}}
 {"type":"delete_event","id":""}
 {"type":"skip_event","id":"","date":"YYYY-MM-DD"}  (반복 일정에서 그날만 빼기)
-{"type":"add_todo","text":"","due":"YYYY-MM-DD 또는 빈 문자열","star":false,"repeat":"none"}  (repeat: none|daily|weekly|monthly. "매주 화요일 분리수거"는 due를 다가오는 화요일, repeat weekly)
+{"type":"add_todo","text":"","due":"YYYY-MM-DD 또는 빈 문자열","star":false,"repeat":"none","area":""}  (사업·스토어·고객·발송·사입 관련이면 area "biz")
+{"type":"prioritize_todos"}  ("할 일 순서 정해줘", "뭐부터 할까"처럼 우선순위를 묻거나 정리해 달라고 하면)  (repeat: none|daily|weekly|monthly. "매주 화요일 분리수거"는 due를 다가오는 화요일, repeat weekly)
 {"type":"add_recurring","name":"","amount":0,"day":1,"cat":"housing","method":"card"}  (매달 나가는 고정 지출: 월세, 통신비, 구독료. day는 매달 결제일 1~31)
 {"type":"complete_todo","id":""}
 {"type":"star_todo","id":"","star":true}
@@ -2973,7 +3175,7 @@ action 형식:
 {"type":"check_habit","id":"","date":"YYYY-MM-DD"}
 {"type":"set_energy","level":3}
 {"type":"add_journal","date":"YYYY-MM-DD","mood":"sun","line":"","tomorrow":""}
-{"type":"add_tx","kind":"expense","amount":0,"cat":"food","memo":"","date":"YYYY-MM-DD","method":"card"}
+{"type":"add_tx","kind":"expense","amount":0,"cat":"food","memo":"","date":"YYYY-MM-DD","method":"card","book":"personal"}  (사입·광고비·수수료·택배비·판매 매출·정산 입금처럼 사업 돈은 book "shop"과 사업 분류 코드)
 {"type":"delete_tx","id":""}
 {"type":"set_budget","amount":0}
 {"type":"set_cat_budget","cat":"food","amount":0}  (분류별 한 달 예산. amount 0이면 그 분류 예산 끄기)
@@ -3031,7 +3233,7 @@ action 형식:
       return { label: `${dayName(ds)} '${before.title}'만 뺐어요`, undo: () => put("events", before) };
     }
     if (type === "add_tx" || type === "add_shop_tx") {
-      const book = "personal";
+      const book = type === "add_shop_tx" || a.book === "shop" ? "shop" : "personal";
       const kind = a.kind === "income" ? "income" : "expense";
       const amount = num(a.amount); if (amount <= 0) throw new Error("금액을 알 수 없어요");
       const date = DATE_RE.test(String(a.date || "")) ? a.date : todayStr();
@@ -3042,7 +3244,7 @@ action 형식:
       return { label: `${book === "shop" ? "사업 " : ""}${kind === "income" ? "수입" : "지출"} 기록 · ${dayName(date)} ${t.memo || CAT[cat].name} ${won(amount)}원`, undo: () => del(BOOKS[book].coll, t.id) };
     }
     if (type === "delete_tx") {
-      const coll = "ledger";
+      const coll = S.biz.some(x => x.id === a.id) ? "biz" : "ledger";
       const before = findBy(coll, a.id, "내역");
       await del(coll, before.id);
       return { label: `내역 삭제 · ${before.memo || (CAT[before.cat] || CAT.etc).name} ${won(before.amount)}원`, undo: () => put(coll, before) };
@@ -3056,11 +3258,16 @@ action 형식:
       setTimeout(runRecurring, 300);
       return { label: `고정 지출 추가 · 매달 ${day}일 ${name} ${won(amount)}원`, undo: () => del("recurring", rc.id) };
     }
+    if (type === "prioritize_todos") {
+      if (openTodos().length < 2) throw new Error("정리할 할 일이 2개는 있어야 해요");
+      const res = await geminiJson(prioPrompt()); const n = await applyPriority(res);
+      return { label: `할 일 ${n}개 우선순위 정리 (홈에서 확인)` };
+    }
     if (type === "add_todo") {
       const text = String(a.text || "").trim(); if (!text) throw new Error("할 일 내용이 없어요");
       const repeat = ["daily", "weekly", "monthly"].includes(a.repeat) ? a.repeat : "none";
       const due = DATE_RE.test(String(a.due || "")) ? a.due : repeat !== "none" ? todayStr() : "";
-      const t = { id: newId(), text: text.slice(0, 200), due, repeat, done: false, createdAt: nowIso };
+      const t = { id: newId(), text: text.slice(0, 200), due, repeat, area: a.area === "biz" ? "biz" : "", done: false, createdAt: nowIso };
       await put("todos", t);
       return { label: `할 일 추가 · ${t.text}${due ? ` (${dueInfo(due).text})` : ""}`, undo: () => del("todos", t.id), ref: { coll: "todos", id: t.id } };
     }
@@ -3312,7 +3519,7 @@ action 형식:
     fillModels();
     note("bk-msg", ""); $("bk-confirm").hidden = true; $("bk-file").value = "";
     $("st-url").textContent = location.origin + location.pathname;
-    fillHours(); openSheet("sh-settings", "ai-key");
+    fillHours(); fillBiz(); openSheet("sh-settings", "ai-key");
     if (ai.key && !aiModels.length) listGemModels(ai.key).then(l => { aiModels = l; fillModels(); }).catch(() => {});
   }
   $("f-ai").addEventListener("submit", async e => {
@@ -3387,7 +3594,7 @@ action 형식:
 
   // ---- backup: export / import
   $("bk-export").addEventListener("click", () => {
-    const data = { app: "schedule-desk", version: 1, exportedAt: new Date().toISOString(), budget, catBudget, hours, collections: Object.fromEntries(COLLS.map(c => [c, S[c]])) };
+    const data = { app: "schedule-desk", version: 1, exportedAt: new Date().toISOString(), budget, catBudget, hours, biz, collections: Object.fromEntries(COLLS.map(c => [c, S[c]])) };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
     const a = document.createElement("a"); a.href = url; a.download = `DAYTO-백업-${todayStr()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -3437,6 +3644,14 @@ action 형식:
   });
 
   // ---- my day (waking hours + weekly focus goal)
+  function fillBiz() { $("bz-on").checked = !!biz.on; $(biz.taxType === "simple" ? "bz-simple" : "bz-general").checked = true; $("bz-typebox").hidden = !biz.on; note("bz-msg", ""); }
+  $("bz-on").addEventListener("change", () => { $("bz-typebox").hidden = !$("bz-on").checked; });
+  $("f-biz").addEventListener("submit", async e => {
+    e.preventDefault();
+    const v = { on: $("bz-on").checked, taxType: $("bz-simple").checked ? "simple" : "general" };
+    try { await saveBiz(v); biz = normBiz(v); note("bz-msg", v.on ? "저장했어요. 세금 마감이 디데이와 가계부의 사업 장부에 나와요." : "저장했어요.", "ok"); renderAll(); }
+    catch (ex) { note("bz-msg", saveErr(ex), "err"); }
+  });
   function fillHours() { $("hr-start").value = hours.start; $("hr-end").value = hours.end; $("hr-goal").value = String(hours.focusGoal || 10); note("hr-msg", ""); }
   $("hr-goal").addEventListener("input", e => { e.target.value = digits(e.target.value).slice(0, 2); });
   $("f-hours").addEventListener("submit", async e => {
@@ -3460,7 +3675,7 @@ action 형식:
     for (const c of COLLS) S[c] = [];
     S.photos = []; photoCol = null; photoFullCol = null;
     if (!$("viewer").hidden) $("viewer").hidden = true;
-    budget = 0; catBudget = {}; hours = { ...DEFAULT_HOURS }; ai = { key: "", model: "" }; aiModels = []; chat = []; undoMap = {};
+    budget = 0; catBudget = {}; hours = { ...DEFAULT_HOURS }; biz = { on: false, taxType: "general" }; ai = { key: "", model: "" }; aiModels = []; chat = []; undoMap = {};
     refreshAssistant();
     if (!$("chatview").hidden) { $("chatview").hidden = true; document.body.style.overflow = ""; }
     document.querySelectorAll(".sheet-wrap").forEach(w => { w.hidden = true; });
@@ -3476,6 +3691,7 @@ action 형식:
     for (const name of COLLS) cols[name] = root.collection(name);
     budgetDoc = root.collection("ledgerMeta").doc("budget");
     hoursDoc = root.collection("settings").doc("hours");
+    bizDoc = root.collection("settings").doc("biz");
     aiDoc = root.collection("settings").doc("ai");
     photoCol = root.collection("photos"); photoFullCol = root.collection("photoFull");
     setSync("불러오는 중…");
@@ -3493,6 +3709,7 @@ action 형식:
     }, () => {}));
     unsubs.push(budgetDoc.onSnapshot(snap => { const bd = snap.exists ? snap.data() : {}; budget = Number(bd.monthly) || 0; catBudget = normCatBudget(bd.cats); soon(); }, () => {}));
     unsubs.push(hoursDoc.onSnapshot(snap => { hours = normHours(snap.exists ? snap.data() : null); soon(); }, () => {}));
+    unsubs.push(bizDoc.onSnapshot(snap => { biz = normBiz(snap.exists ? snap.data() : null); soon(); }, () => {}));
     unsubs.push(aiDoc.onSnapshot(snap => {
       const d = snap.exists ? snap.data() : {};
       ai = { key: String(d.key || ""), model: String(d.model || "") };
