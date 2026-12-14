@@ -501,8 +501,8 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .whours div { height: var(--hpx); font-size: 11px; color: var(--fg3); text-align: right; padding-right: 6px; transform: translateY(-7px); font-variant-numeric: tabular-nums; }
 .wcol { position: relative; border-left: 1px solid var(--line); background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% var(--hpx); cursor: pointer; }
 .wcol.sel { background-color: var(--sel-col); }
-.wblk { position: absolute; display: flex; align-items: flex-start; border: 0; border-left: 3px solid var(--tone); border-radius: 4px; padding: 2px 3px; font-size: 10.5px; line-height: 1.25; overflow: hidden; text-align: left; background: var(--tone-soft); color: var(--fg); font-weight: 600; word-break: break-all; }
-.wblk.fixed { background: repeating-linear-gradient(135deg, var(--fixed-a) 0 6px, var(--fixed-b) 6px 12px); border-left-color: var(--fixed-edge); color: var(--fg2); }
+.wblk { position: absolute; display: block; border: 0; border-left: 3px solid var(--tone); border-radius: 5px; padding: 3px 4px; font-size: 11px; line-height: 1.3; overflow: hidden; text-align: left; background: var(--tone-soft); color: var(--fg); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.wblk.fixed { background: var(--fixed-a); border-left-color: var(--fixed-edge); color: var(--fg3); font-weight: 500; }
 .wnow { position: absolute; left: 0; right: 0; height: 2px; background: var(--red); z-index: 2; pointer-events: none; }
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--fg3); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
@@ -745,6 +745,27 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
 .moneyline b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .moneyline .meter { grid-column: 1 / -1; }
 .foldbtn { justify-self: start; }
+/* v13: day timeline, week grid on demand, focus ring */
+.daystrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.daystrip button { border: 0; background: transparent; padding: 6px 0 8px; display: grid; justify-items: center; gap: 4px; font-size: 12px; color: var(--fg3); border-radius: 12px; }
+.daystrip button b { font-size: 16px; color: var(--fg); width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-variant-numeric: tabular-nums; }
+.daystrip button i { width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
+.daystrip button.has i { background: var(--blue); }
+.daystrip button.today b { color: var(--blue); }
+.daystrip button.sel b { background: var(--fg); color: var(--bg); }
+.daystrip button.sel.today b { background: var(--blue); color: var(--on-blue); }
+.gapline { display: grid; grid-template-columns: 80px 4px minmax(0, 1fr); gap: 12px; padding: 2px 4px; font-size: 12px; color: var(--fg3); }
+.gapline span:nth-child(2) { border-left: 2px dashed var(--line); }
+.ring { position: relative; width: min(260px, 70vw); aspect-ratio: 1; margin: 6px auto 0; display: grid; place-items: center; }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 10; stroke-linecap: round; }
+.ring .track { stroke: var(--gray-soft); }
+.ring .prog { stroke: var(--blue); transition: stroke-dashoffset .5s linear; }
+.ring .paused .prog { stroke: var(--orange); }
+.ring .in { position: relative; display: grid; justify-items: center; gap: 4px; }
+.ring .digits { font-size: 48px; }
+.ring .sub { font-size: 13px; color: var(--fg3); font-weight: 600; }
+.focusing { background: linear-gradient(180deg, var(--blue-soft), var(--card) 55%); }
 </style>
 </head>
 <body>
@@ -1746,6 +1767,21 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     const list = eventsOn(schedSel);
     const fixed = S.events.filter(isFixed).sort((a, b) => (a.start || "").localeCompare(b.start || "") || String(a.title).localeCompare(String(b.title)));
     const rel = ["오늘", "내일", "모레", "어제"].includes(dayName(schedSel));
+    const weekView = prefs.planView === "week";
+    const dayStrip = `<div class="daystrip">${days.map(d => { const ds = ymd(d), has = eventsOn(ds).some(e => !isFixed(e)); return `<button type="button" class="${ds === today ? "today" : ""}${ds === schedSel ? " sel" : ""}${has ? " has" : ""}" data-pick="${ds}" aria-label="${longDate(ds)}">${DOW[d.getDay()]}<b>${d.getDate()}</b><i></i></button>`; }).join("")}</div>`;
+    // the day list with the free gaps between timed events, so an empty afternoon is visible without a grid
+    const timeline = (() => {
+      if (!list.length) return `<div class="empty-line">이날은 비어 있어요. 위에서 다른 날을 고르거나 + 일정으로 넣어 보세요.</div>`;
+      const timed = list.filter(e => !e.allDay && e.start).sort((a, b) => toMin(a.start) - toMin(b.start)), out = [];
+      let cursor = null;
+      for (const e of list) {
+        if (!e.allDay && e.start && cursor !== null && toMin(e.start) - cursor >= 60) out.push(`<div class="gapline"><span>${fmtT(fromMin(cursor))}</span><span></span><span>${hm(toMin(e.start) - cursor)} 비어 있어요</span></div>`);
+        out.push(evRow(e, schedSel));
+        if (!e.allDay && e.start) cursor = Math.max(cursor ?? 0, endMin(e));
+      }
+      return out.join("");
+    })();
+    const viewSeg = `<div class="seg2" role="group" aria-label="보기 방식"><button type="button" class="jv" data-act="plan-view" data-view="day" aria-pressed="${!weekView}">하루</button><button type="button" class="jv" data-act="plan-view" data-view="week" aria-pressed="${weekView}">주간 격자</button></div>`;
     const tip = st.free < 0 ? `깨어 있는 시간보다 일정이 ${hm(-st.free)} 많아요. 겹치는 일정을 정리해 보세요.`
       : freePct < 25 ? `빈 시간이 ${freePct}%뿐이에요. 하나가 밀리면 줄줄이 밀리기 쉬우니 조금 덜어 내 보세요.`
       : st.fixed + st.planned === 0 ? "아직 이번 주에 잡힌 일정이 없어요. 반복 일정부터 넣어 두면 쓸 수 있는 시간이 보여요."
@@ -1766,7 +1802,8 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
         </div>
         <div class="note ${freePct < 25 ? "warn" : "ok"}">${tip}</div>
       </section>
-      <section class="card wgrid"><div class="h2row"><h2>한 주 보기</h2><div class="legend"><span><i style="background:var(--fixed-b)"></i>반복</span><span><i style="background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)"></i>계획</span></div></div>
+      ${viewSeg}
+      ${weekView ? `<section class="card wgrid"><div class="h2row"><h2>한 주 보기</h2><div class="legend"><span><i style="background:var(--fixed-a);box-shadow:inset 3px 0 0 var(--fixed-edge)"></i>반복</span><span><i style="background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)"></i>계획</span></div></div>
         <div>
           <div class="wgrid-head"><span></span>${days.map(d => { const ds = ymd(d); return `<button type="button" class="${ds === today ? "today" : ""}${ds === schedSel ? " sel" : ""}" data-pick="${ds}" aria-label="${longDate(ds)}">${DOW[d.getDay()]}<b>${d.getDate()}</b></button>`; }).join("")}</div>
           <div class="wgrid-body"><div class="whours">${[...Array(nH)].map((_, i) => `<div>${w0 / 60 + i}</div>`).join("")}</div>${colsHtml}</div>
@@ -1774,8 +1811,12 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
         <p class="muted small" style="margin:0">빈 칸을 누르면 그 시간에 일정을 넣을 수 있어요.</p>
       </section>
       <section class="card"><h2>${rel ? `${dayName(schedSel)} · ${longDate(schedSel)}` : longDate(schedSel)}</h2>
-        <div class="tl">${list.length ? list.map(e => evRow(e, schedSel)).join("") : `<div class="empty-line">이날은 비어 있어요.</div>`}</div>
-      </section>
+        <div class="tl">${timeline}</div>
+      </section>` : `<section class="card">${dayStrip}
+        <div class="h2row" style="margin-top:4px"><h2>${rel ? `${dayName(schedSel)} · ${longDate(schedSel)}` : longDate(schedSel)}</h2>${list.length ? `<span class="muted small">${list.length}개</span>` : ""}</div>
+        <div class="tl">${timeline}</div>
+        ${canWrite ? `<button class="btn" type="button" data-act="new-event" data-date="${schedSel}">+ 이날 일정 추가</button>` : ""}
+      </section>`}
       <section class="card"><div class="h2row"><h2>반복 일정</h2>${canWrite ? `<button class="link blue" type="button" data-act="new-fixed">+ 추가</button>` : ""}</div>
         <p class="muted small" style="margin:0">출근, 수업, 운동처럼 매주 되풀이되는 일정이에요. 여기 넣어 두면 매주 자동으로 채워져요.</p>
         <div>${fixed.length ? fixed.map(ev => `<button type="button" class="row" data-tone="gray" data-ev="${esc(ev.id)}" data-date="${ev.date}" style="grid-template-columns:minmax(0,1fr) auto"><span><span class="t">${esc(ev.title)}${ev.example ? '<span class="tag-ex">예시</span>' : ""}</span><span class="s">${esc(ruleText(ev))}</span></span><span class="muted small">편집</span></button>`).join("")
@@ -1793,10 +1834,9 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       const rem = timerRemain();
       $("tab-focus").innerHTML = `
         ${appbar("몰입")}
-        <section class="card" style="gap:18px;padding-block:28px">
-          <div class="muted small" style="text-align:center">${timer.paused ? "잠시 멈춤" : `${Math.round(timer.total / 60)}분 몰입 중`}</div>
-          <div class="digits" id="tm-text">${fmtClock(rem)}</div>
-          <div class="meter thick"><i id="tm-bar" style="width:${(1 - rem / timer.total) * 100}%"></i></div>
+        <section class="card focusing" style="gap:18px;padding-block:28px">
+          <div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true" class="${timer.paused ? "paused" : ""}" id="tm-svg"><circle class="track" cx="50" cy="50" r="44"/><circle class="prog" id="tm-ring" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="${(276.46 * (rem / timer.total)).toFixed(2)}"/></svg>
+            <div class="in"><div class="digits" id="tm-text">${fmtClock(rem)}</div><div class="sub" id="tm-sub">${timer.paused ? "잠시 멈춤" : `${Math.round(timer.total / 60)}분 몰입 중`}</div></div></div>
           <b style="font-size:17px;text-align:center">${esc(timer.text || "주제 없이 몰입")}</b>
           <div class="btnrow"><button class="btn big" type="button" data-act="focus-pause">${timer.paused ? "다시 시작" : "일시정지"}</button><button class="btn big primary" type="button" data-act="focus-finish">여기까지 기록하기</button></div>
           <button class="link" type="button" data-act="focus-cancel" style="justify-self:center">기록하지 않고 그만두기</button>
@@ -3082,6 +3122,7 @@ ${ev.join("\n")}
     const r = timerRemain();
     const t = $("tm-text"); if (t) t.textContent = fmtClock(r);
     const bar = $("tm-bar"); if (bar) bar.style.width = `${(1 - r / timer.total) * 100}%`;
+    const ring = $("tm-ring"); if (ring) ring.style.strokeDashoffset = (276.46 * (r / timer.total)).toFixed(2);
     if (!timer.paused && r <= 0 && mode !== "loading") finishFocus(true);
   }
   function startFocus() {
@@ -3170,6 +3211,7 @@ ${ev.join("\n")}
       if (act === "ins-more") { showAllIns = !showAllIns; return renderToday(); }
       if (act === "todos-more") { showAllTodos = !showAllTodos; return renderToday(); }
       if (act === "habits-week") { prefs.habitsWeek = !prefs.habitsWeek; savePrefs(); return renderToday(); }
+      if (act === "plan-view") { prefs.planView = actEl.dataset.view === "week" ? "week" : "day"; savePrefs(); return renderWeek(); }
       if (act === "settings") return openSettings();
       if (act === "routines") return openRoutines();
       if (act === "reflect") return openReview(actEl.dataset.date || todayStr());
