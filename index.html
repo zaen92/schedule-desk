@@ -2633,13 +2633,15 @@ ${facts}
     const y = yrCursor, rp = yearReport(y), cur = new Date().getFullYear();
     $("yr-range").textContent = `${y}년`; $("yr-label").textContent = y === cur ? `올해 · ${rp.monthsSeen}개월째` : y === cur - 1 ? "지난해" : "";
     document.querySelector('#yr-sheet [data-yr="1"]').disabled = y >= cur;
-    const bars = (pick, fmt, cls) => { const max = Math.max(1, ...rp.months.map(x => x ? pick(x) : 0)); return `<div class="daybars ybars" style="height:84px">${rp.months.map((x, i) => { const v = x ? pick(x) : 0; return `<div class="${i + 1 === new Date().getMonth() + 1 && y === cur ? "cur" : ""}${v ? "" : " zero"}"><b>${v ? fmt(v) : ""}</b><i style="height:${v / max * 100}%"></i><span>${i + 1}</span></div>`; }).join("")}</div>`; };
+    const bars = (pick, fmt) => { const vals = rp.months.map(x => x ? pick(x) : 0), max = Math.max(1, ...vals), maxI = vals.indexOf(Math.max(...vals)), curI = y === cur ? new Date().getMonth() : -1;
+      return `<div class="daybars ybars" style="height:84px">${vals.map((v, i) => `<div class="${i === curI ? "cur" : ""}${v ? "" : " zero"}"><b>${v && (i === maxI || i === curI) ? fmt(v) : ""}</b><i style="height:${v / max * 100}%"></i><span>${i + 1}</span></div>`).join("")}</div>`; };
     const shortWon = v => v >= 10000 ? `${Math.round(v / 10000)}만` : won(v);
+    const shortH = v => v >= 60 ? `${Math.round(v / 6) / 10}시간` : `${v}분`;
     $("yr-body").innerHTML = !rp.monthsSeen ? `<div class="empty-line">${y}년 기록이 없어요.</div>` : `
       <div class="mstat"><div><span>올해 쓴 돈</span><b>${won(rp.exp)}</b></div><div><span>몰입</span><b>${hm(rp.focus)}</b></div><div><span>일기 쓴 날</span><b>${rp.entries}일</b></div></div>
       <div class="mstat"><div><span>끝낸 할 일</span><b>${rp.done}개</b></div><div><span>습관 달성률</span><b>${rp.hRate ? rp.hRate + "%" : "–"}</b></div><div><span>들어온 돈</span><b class="plus">+${won(rp.inc)}</b></div></div>
       <div class="wsec"><h3>달마다 쓴 돈 <span>${rp.bestExp && rp.bestExp.exp ? `가장 많이 쓴 달 ${rp.bestExp.m}월 ${won(rp.bestExp.exp)}원` : ""}</span></h3>${bars(x => x.exp, shortWon)}</div>
-      <div class="wsec"><h3>달마다 몰입 <span>${rp.bestFocus && rp.bestFocus.focus ? `가장 많이 한 달 ${rp.bestFocus.m}월 ${hm(rp.bestFocus.focus)}` : ""}</span></h3>${bars(x => x.focus, v => hm(v))}</div>
+      <div class="wsec"><h3>달마다 몰입 <span>${rp.bestFocus && rp.bestFocus.focus ? `가장 많이 한 달 ${rp.bestFocus.m}월 ${hm(rp.bestFocus.focus)}` : ""}</span></h3>${bars(x => x.focus, shortH)}</div>
       <div class="wsec"><h3>달마다 습관 달성률</h3>${bars(x => x.hRate, v => `${v}%`)}</div>
       <div class="wsec"><h3>달마다 일기 쓴 날 <span>${rp.bestEntries && rp.bestEntries.entries ? `가장 많이 쓴 달 ${rp.bestEntries.m}월 ${rp.bestEntries.entries}일` : ""}</span></h3>${bars(x => x.entries, v => `${v}일`)}
         ${Object.keys(rp.moods).length ? `<div class="moods">${MOODS.filter(mm => rp.moods[mm.id]).map(mm => `<span data-tone="${mm.tone}">${MOOD_ICON[mm.id]}${mm.name} ${rp.moods[mm.id]}</span>`).join("")}</div>` : ""}
@@ -2667,7 +2669,7 @@ ${facts}
       <div class="wsec"><h3>몰입 <span>${rp.fBest.v ? `가장 많이 한 날 ${dayName(rp.fBest.d)} ${hm(rp.fBest.v)}` : ""}</span></h3>
         <div class="wkbig">${hm(rp.focusT)}</div>
         <div class="muted small">하루 평균 ${hm(Math.round(rp.focusT / rp.elapsed))}</div>
-        ${trendBars(ms, x => x.focusT, v => v ? hm(v) : "")}
+        ${trendBars(ms, x => x.focusT, v => v ? (v >= 60 ? `${Math.round(v / 6) / 10}시간` : `${v}분`) : "")}
       </div>
       <div class="wsec"><h3>습관 <span>${rp.habits.length ? `달성률 ${rp.hRate}%` : ""}</span></h3>
         ${rp.habits.length ? rp.habits.map(h => `<div class="hbar"><span>${esc(h.text)}</span><div class="meter ${h.t && h.n >= h.t ? "good" : ""}" style="background:var(--card)"><i style="width:${h.t ? h.n / h.t * 100 : 0}%"></i></div><b>${h.n}/${h.t}</b></div>`).join("") : `<div class="muted small">등록한 습관이 없어요.</div>`}
