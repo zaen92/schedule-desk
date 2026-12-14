@@ -14,7 +14,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* Layout: one centered app column (Toss-like): sticky app bar per tab, white rounded cards on cool gray,
    fixed bottom tab bar, assistant chat as its own full-screen view.
@@ -47,7 +48,7 @@
   --gray-soft: #f2f4f6;
   --fixed: #c5ccd4; --fixed-a: #eceff2; --fixed-b: #e4e8ec; --fixed-edge: #aab3bd; --switch-off: #d1d6db;
   --sel-col: #f7f8fa; --kv-hover: #e9ecef; --star-off: #c5ccd4; --askfade: rgba(242, 244, 246, 0);
-  --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   --nav-h: 62px;
   color-scheme: light;
 }
@@ -420,7 +421,8 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .nav div { max-width: 600px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--nav-h); }
 .nav button { border: 0; background: transparent; display: grid; justify-items: center; align-content: center; gap: 3px; color: #b0b8c1; font-size: 11px; font-weight: 600; position: relative; }
 .nav button svg { width: 24px; height: 24px; }
-.nav button[aria-current="page"] { color: var(--fg); }
+.nav button[aria-current="page"] { color: var(--blue); font-weight: 700; }
+.nav button[aria-current="page"] svg { background: var(--blue-soft); border-radius: 12px; padding: 4px; box-sizing: content-box; }
 .nav .badge { position: absolute; top: 8px; left: calc(50% + 6px); min-width: 16px; height: 16px; border-radius: 8px; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
 
 .toast {
@@ -719,6 +721,30 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
 .then { display: grid; gap: 8px; }
 .then .jrow { padding: 6px 0; }
 .then .when { font-size: 12px; font-weight: 700; color: var(--purple); }
+/* v12: home as a scan, not a read */
+.hero { display: grid; gap: 14px; padding: 4px 4px 2px; }
+.hero .date { margin: 0; font-size: 14px; color: var(--fg3); font-weight: 500; }
+.hero h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.3; text-wrap: balance; }
+.hero .stats3 > * { background: var(--card); }
+.hero .battery button { background: var(--card); }
+.hero .battery button.on { background: var(--green); } .hero .battery.low button.on { background: var(--orange); } .hero .battery.empty button.on { background: var(--red); }
+.sec { display: grid; gap: 8px; }
+.sec-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 6px; min-height: 22px; }
+.sec-h h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--fg2); letter-spacing: -0.01em; }
+.sec-h h2 .pct { font-size: 13px; }
+.sec > .card { padding: 12px 16px; gap: 8px; }
+.sec > .card > .btn { margin-top: 2px; }
+.hchips { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0; }
+.hchip { border: 0; background: var(--gray-soft); border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 600; color: var(--fg2); display: inline-flex; gap: 6px; align-items: center; max-width: 100%; }
+.hchip svg { width: 15px; height: 15px; flex: none; }
+.hchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hchip small { font-weight: 600; opacity: .8; font-size: 12px; }
+.hchip[aria-pressed="true"] { background: var(--blue); color: var(--on-blue); }
+.hchip.off { opacity: .45; }
+.moneyline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.moneyline b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.moneyline .meter { grid-column: 1 / -1; }
+.foldbtn { justify-self: start; }
 </style>
 </head>
 <body>
@@ -1524,14 +1550,14 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
   const allDdays = () => { const t = taxDdays(); return [...sortedDdays().filter(x => dayDiff(x.date) >= 0), ...t].sort((a, b) => dayDiff(a.date) - dayDiff(b.date)).concat(sortedDdays().filter(x => dayDiff(x.date) < 0)); };
-  let showAllDd = false;
+  let showAllDd = false, showAllIns = false, showAllTodos = false;
   function ddayCard() {
-    const list = allDdays(), shown = showAllDd ? list : list.slice(0, 4);
-    return `<section class="card"><div class="h2row"><h2>디데이</h2>${canWrite ? `<button class="link blue" type="button" data-act="dday-new">+ 추가</button>` : ""}</div>
+    const list = allDdays(), shown = showAllDd ? list : list.slice(0, 2);
+    return `<section class="sec"><div class="sec-h"><h2>디데이</h2>${canWrite ? `<button class="link blue" type="button" data-act="dday-new">+ 추가</button>` : ""}</div><div class="card">
       ${list.length ? `<div>${shown.map(x => { const d = dayDiff(x.date); if (x.virtual) return `<div class="dday"><span><b>${esc(x.title)}</b><small>${dateLbl(x.date)} · 세금 일정${x.note ? ` · ${esc(x.note)}` : ""}</small></span><span class="dn${d === 0 ? " today" : ""}">${ddLabel(x.date)}</span></div>`; return swipeWrap("dday", x.id, `<button type="button" class="dday" data-dday="${esc(x.id)}"><span><b>${esc(x.title)}</b><small>${dateLbl(x.date)}</small></span><span class="dn${d === 0 ? " today" : d < 0 ? " past" : ""}">${ddLabel(x.date)}</span></button>`); }).join("")}</div>
-        ${list.length > 4 ? `<button class="link" type="button" data-act="dday-more" style="justify-self:start">${showAllDd ? "접기" : `${list.length - 4}개 더 보기`}</button>` : ""}`
+        ${list.length > 2 ? `<button class="link foldbtn" type="button" data-act="dday-more">${showAllDd ? "접기" : `${list.length - 2}개 더 보기`}</button>` : ""}`
         : `<div class="empty-line">시험, 여행, 기념일처럼 기다리는 날을 넣으면 남은 날을 세어 드려요.</div>`}
-    </section>`;
+    </div></section>`;
   }
   function monthCatSpend(d) { const o = {}; for (const t of inMonth(S.ledger, d)) if (t.type === "expense") o[t.cat] = (o[t.cat] || 0) + (Number(t.amount) || 0); return o; }
   const addBtn = (act, label, data = "") => canWrite ? `<button class="btn primary sm" type="button" data-act="${act}"${data}>${ICON.plus.replace("<svg", '<svg width="16" height="16"')} ${label}</button>` : "";
@@ -1618,6 +1644,14 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
   }
 
   // ================================================================ render: home
+  const sec = (title, tools, body, id) => `<section class="sec"${id ? ` id="${id}"` : ""}><div class="sec-h"><h2>${title}</h2>${tools || ""}</div><div class="card">${body}</div></section>`;
+  function habitChip(r, today) {
+    const f = habitFreq(r), on = habitOn(r.id, today), wk = f === "weekly" ? habitWeekCount(r, parse(today)) : 0;
+    const off = f === "weekly" ? (wk >= r.perWeek && !on) : !habitDueOn(r, today);
+    const lbl = `${r.text} ${on ? "완료 취소" : "완료"}`;
+    return canWrite ? `<button type="button" class="hchip${off ? " off" : ""}" data-habit="${esc(r.id)}|${today}" aria-pressed="${on}" aria-label="${esc(lbl)}">${on ? ICON.check : ""}<span>${esc(r.text)}</span>${f === "weekly" ? `<small>${wk}/${r.perWeek}</small>` : ""}</button>`
+      : `<span class="hchip${off ? " off" : ""}" aria-pressed="${on}">${on ? ICON.check : ""}<span>${esc(r.text)}</span></span>`;
+  }
   function renderToday() {
     const today = todayStr(), d = dayDoc(today), todays = eventsOn(today), open = openTodos();
     const rts = routineList(), todayHabits = habitTodayList(), rdN = todayHabits.filter(r => habitOn(r.id, today)).length, days = weekDays(new Date());
@@ -1627,11 +1661,27 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     const rest = open.filter(t => !t.star);
     const done = S.todos.filter(t => t.done).sort((a, b) => (b.doneAt || "").localeCompare(a.doneAt || ""));
     const bcls = energy && energy <= 1 ? " empty" : energy && energy <= 2 ? " low" : "";
+    const ins = insights(), insShown = showAllIns ? ins : ins.slice(0, 3);
+    const insightRow = i => `<div class="insight" data-tone="${i.tone}"${i.act ? ` role="button" tabindex="0" data-act="${i.act}"${i.date ? ` data-date="${i.date}"` : ""} style="cursor:pointer"` : i.go ? ` role="button" tabindex="0" data-goto="${i.go}" style="cursor:pointer"` : ""}><span class="ico">${i.icon}</span><div><b>${esc(i.b)}</b>${i.s ? `<span>${esc(i.s)}</span>` : ""}</div></div>`;
+    // to-dos: the "먼저 할 일" group is always open; the rest folds
+    const nowList = rest.filter(t => bucketOf(t) === "now"), laterList = rest.filter(t => bucketOf(t) !== "now");
+    let todoBody;
+    if (!rest.length) todoBody = `<div class="empty-line">${open.length ? "남은 할 일은 모두 중요한 일에 올라가 있어요." : "남은 할 일이 없어요."}</div>`;
+    else if (showAllTodos || !laterList.length || !nowList.length && laterList.length <= 3) {
+      const groups = ["now", "week", "later"].map(k => [k, rest.filter(t => bucketOf(t) === k)]).filter(g => g[1].length);
+      todoBody = groups.map(([k, list]) => `${groups.length > 1 ? `<div class="grouplbl ${k}"><i></i>${BUCKET[k]}</div>` : ""}${list.slice(0, 20).map(todoRow).join("")}`).join("")
+        + (laterList.length && nowList.length ? `<button class="link foldbtn" type="button" data-act="todos-more">접기</button>` : "");
+    } else {
+      const head = nowList.length ? nowList : laterList.slice(0, 3), hidden = rest.length - head.length;
+      const nWeek = laterList.filter(t => bucketOf(t) === "week").length, nLater = laterList.length - nWeek;
+      todoBody = `${nowList.length ? `<div class="grouplbl now"><i></i>${BUCKET.now}</div>` : ""}${head.map(todoRow).join("")}
+        ${hidden > 0 ? `<button class="link foldbtn" type="button" data-act="todos-more">${[nWeek && nowList.length ? `이번 주 ${nWeek}개` : "", nLater ? `나중에 ${nLater}개` : "", !nowList.length ? `${hidden}개` : ""].filter(Boolean).join(" · ")} 더 보기</button>` : ""}`;
+    }
+    const addForm = canWrite ? `<form class="addtodo" data-keep="todoadd" data-addtodo autocomplete="off"><input name="text" type="text" maxlength="200" placeholder="할 일 추가" aria-label="새 할 일"><div class="duepick wide-on-phone" role="group" aria-label="마감일"><span class="lbl">마감</span><button type="button" data-due="">없음</button><button type="button" data-due="0">오늘</button><button type="button" data-due="1">내일</button><label class="duedate">${ICON.cal || ""}<span>날짜</span><input name="due" type="date" aria-label="마감일 고르기"></label><button type="button" class="areachip" data-area aria-pressed="false">사업</button><input type="hidden" name="area" value=""></div><button class="btn primary" type="submit">추가</button></form>` : "";
+    const bizNet = (() => { const bl = inMonth(S.biz, new Date()); if (!bl.length) return null; return sumOf(bl, "income") - sumOf(bl, "expense"); })();
     $("tab-today").innerHTML = `
       ${appbar("홈", searchBtn + gearBtn)}
-      <section class="hello"><p class="date">${longDate(today)}</p><h2>${greeting()}</h2></section>
-      ${briefCard(d)}
-      <section class="card">
+      <section class="hero"><div><p class="date">${longDate(today)}</p><h2>${greeting()}</h2></div>
         <div class="stats3">
           <button type="button" data-goto="focus"><span>몰입 시간</span><b>${hm(focusMin(f => f.date === today))}</b></button>
           <button type="button" data-goto="today" data-scroll="habits"><span>지킨 습관</span><b>${rdN} / ${todayHabits.length}</b></button>
@@ -1641,36 +1691,21 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
           <div class="cells" role="group" aria-label="오늘 에너지">${[1, 2, 3, 4, 5].map(v => `<button type="button" class="${v <= energy ? "on" : ""}" data-energy="${v}" aria-label="에너지 ${v}/5" aria-pressed="${v === energy}"></button>`).join("")}</div>
           <span class="lbl small muted">${energy ? `${energy} / 5` : "눌러서 기록"}</span></div>
       </section>
+      ${briefCard(d)}
       ${onboardCard()}
-      <section class="card"><h2>오늘 챙길 것</h2>
-        ${insights().map(i => `<div class="insight" data-tone="${i.tone}"${i.act ? ` role="button" tabindex="0" data-act="${i.act}"${i.date ? ` data-date="${i.date}"` : ""} style="cursor:pointer"` : i.go ? ` role="button" tabindex="0" data-goto="${i.go}" style="cursor:pointer"` : ""}><span class="ico">${i.icon}</span><div><b>${esc(i.b)}</b>${i.s ? `<span>${esc(i.s)}</span>` : ""}</div></div>`).join("")}
-      </section>
-      <section class="card"><div class="h2row"><h2>중요한 일</h2><span class="muted small">최대 3개</span></div>
-        <div>${starred.length ? starred.map(todoRow).join("") : `<div class="empty-line">아래 할 일 목록에서 ☆를 누르면 여기에 올라와요.</div>`}</div>
-      </section>
-      <section class="card"><div class="h2row"><h2>오늘 일정</h2>${moreLink('data-goto="week"', "계획 보기")}</div>
-        <div class="tl">${todays.length ? todays.map(e => evRow(e, today)).join("") : `<div class="empty-line">오늘은 잡힌 일정이 없어요.</div>`}</div>
-        ${canWrite ? `<button class="btn" type="button" data-act="new-event">+ 일정 추가</button>` : ""}
-      </section>
+      ${sec("오늘 챙길 것", ins.length > 3 ? `<button class="link" type="button" data-act="ins-more">${showAllIns ? "접기" : `${ins.length - 3}개 더`}</button>` : "", insShown.map(insightRow).join(""))}
+      ${starred.length ? sec("중요한 일", `<span class="muted small">최대 3개</span>`, starred.map(todoRow).join("")) : ""}
+      ${sec("오늘 일정", moreLink('data-goto="week"', "계획 보기"), `<div class="tl">${todays.length ? todays.map(e => evRow(e, today)).join("") : `<div class="empty-line">오늘은 잡힌 일정이 없어요.</div>`}</div>${canWrite ? `<button class="btn" type="button" data-act="new-event">+ 일정 추가</button>` : ""}`)}
+      ${sec(`할 일 <span class="pct">${open.length}개 남음</span>`, canWrite && rest.length > 1 && sample ? `<button class="link blue" type="button" data-act="prioritize" id="prio-btn">AI로 순서 정리</button>` : "",
+        `${todoBody}${rest.some(isRanked) && showAllTodos ? `<div class="muted small">오늘 AI가 정한 순서예요. 할 일이 바뀌면 다시 정리해 주세요.</div>` : ""}${addForm}
+        ${done.length ? `<div class="h2row"><span class="muted small">끝낸 일 ${done.length}개</span><button class="link" type="button" data-act="toggle-done">${showDone ? "접기" : "펼치기"}</button></div>${showDone ? `<div>${done.slice(0, 20).map(todoRow).join("")}</div>` : ""}` : ""}`)}
+      ${sec(prefs.habitsWeek ? "이번 주 습관" : "오늘 습관", `<span style="display:flex;gap:12px">${rts.length ? `<button class="link" type="button" data-act="habits-week">${prefs.habitsWeek ? "오늘만" : "주간 보기"}</button>` : ""}${canWrite ? `<button class="link blue" type="button" data-act="routines">관리</button>` : ""}</span>`,
+        rts.length ? (prefs.habitsWeek ? rts.map(r => habitRow(r, days, today)).join("") : `<div class="hchips">${rts.map(r => habitChip(r, today)).join("")}</div>`)
+          : `<div class="empty-line">지키고 싶은 습관을 '관리'에서 추가해 보세요. 매일, 요일, 주 몇 회 중에 고를 수 있어요.</div>`, "habits")}
       ${ddayCard()}
-      <section class="card" id="habits"><div class="h2row"><h2>이번 주 습관</h2>${canWrite ? `<button class="link blue" type="button" data-act="routines">관리</button>` : ""}</div>
-        <div>${rts.length ? rts.map(r => habitRow(r, days, today)).join("") : `<div class="empty-line">지키고 싶은 습관을 '관리'에서 추가해 보세요. 매일, 요일, 주 몇 회 중에 고를 수 있어요.</div>`}</div>
-      </section>
-      <section class="card"><div class="h2row"><h2>할 일 <span class="pct">${open.length}개 남음</span></h2>${canWrite && rest.length > 1 && sample ? `<button class="link blue" type="button" data-act="prioritize" id="prio-btn">AI로 순서 정리</button>` : ""}</div>
-        <div>${rest.length ? (() => { const shown = rest.slice(0, 12), groups = ["now", "week", "later"].map(k => [k, shown.filter(t => bucketOf(t) === k)]).filter(g => g[1].length);
-          return groups.map(([k, list]) => `${groups.length > 1 ? `<div class="grouplbl ${k}"><i></i>${BUCKET[k]}</div>` : ""}${list.map(todoRow).join("")}`).join(""); })()
-          : `<div class="empty-line">${open.length ? "남은 할 일은 모두 중요한 일에 올라가 있어요." : "남은 할 일이 없어요."}</div>`}</div>
-        ${rest.length > 12 ? `<div class="muted small">그 밖에 ${rest.length - 12}개 더 있어요</div>` : ""}
-        ${rest.some(isRanked) ? `<div class="muted small">오늘 AI가 정한 순서예요. 할 일이 바뀌면 다시 정리해 주세요.</div>` : ""}
-        ${canWrite ? `<form class="addtodo" data-keep="todoadd" data-addtodo autocomplete="off"><input name="text" type="text" maxlength="200" placeholder="할 일 추가" aria-label="새 할 일"><div class="duepick wide-on-phone" role="group" aria-label="마감일"><span class="lbl">마감</span><button type="button" data-due="">없음</button><button type="button" data-due="0">오늘</button><button type="button" data-due="1">내일</button><label class="duedate">${ICON.cal || ""}<span>날짜</span><input name="due" type="date" aria-label="마감일 고르기"></label><button type="button" class="areachip" data-area aria-pressed="false">사업</button><input type="hidden" name="area" value=""></div><button class="btn primary" type="submit">추가</button></form>` : ""}
-        ${done.length ? `<div class="h2row"><span class="muted small">끝낸 일 ${done.length}개</span><button class="link" type="button" data-act="toggle-done">${showDone ? "접기" : "펼치기"}</button></div>${showDone ? `<div>${done.slice(0, 20).map(todoRow).join("")}</div>` : ""}` : ""}
-      </section>
-      <section class="card"><div class="h2row"><h2>이번 달 생활비</h2>${moreLink('data-goto="money"', "가계부")}</div>
-        <div class="bigmoney">${won(spent)}<small>원</small></div>
-        ${budget > 0 ? `<div class="meter ${spent > budget ? "over" : spent / budget >= .8 ? "warn" : ""}"><i style="width:${Math.min(100, spent / budget * 100)}%"></i></div><div class="h2row small"><span class="muted">예산 ${won(budget)}원</span><span class="muted">${spent > budget ? `${won(spent - budget)}원 초과` : `${won(budget - spent)}원 남음`}</span></div>` : ""}
-        <div class="muted small">오늘 ${daySpend(today) ? `${won(daySpend(today))}원 썼어요` : "아직 쓴 돈이 없어요"}</div>
-        ${(() => { const bl = inMonth(S.biz, new Date()); if (!bl.length) return ""; const n = sumOf(bl, "income") - sumOf(bl, "expense"); return `<div class="h2row small" style="border-top:1px solid var(--line);padding-top:10px"><span class="muted">이번 달 사업 순이익</span><b class="${n < 0 ? "minus" : "plus"}">${n < 0 ? "−" : "+"}${won(Math.abs(n))}원</b></div>`; })()}
-      </section>
+      ${sec("이번 달 생활비", moreLink('data-goto="money"', "가계부"), `<div class="moneyline"><b>${won(spent)}원</b><span class="muted small">${budget > 0 ? (spent > budget ? `예산보다 ${won(spent - budget)}원 초과` : `예산의 ${Math.round(spent / budget * 100)}% · ${won(budget - spent)}원 남음`) : daySpend(today) ? `오늘 ${won(daySpend(today))}원` : "오늘 아직 쓴 돈이 없어요"}</span>
+        ${budget > 0 ? `<div class="meter thin ${spent > budget ? "over" : spent / budget >= .8 ? "warn" : ""}"><i style="width:${Math.min(100, spent / budget * 100)}%"></i></div>` : ""}</div>
+        ${bizNet !== null ? `<div class="h2row small" style="border-top:1px solid var(--line);padding-top:8px"><span class="muted">이번 달 사업 순이익</span><b class="${bizNet < 0 ? "minus" : "plus"}">${bizNet < 0 ? "−" : "+"}${won(Math.abs(bizNet))}원</b></div>` : ""}`)}
       ${canWrite && hasExamples() ? `<section class="card"><h2>예시 데이터</h2><p class="muted small" style="margin:0">'예시' 표시가 붙은 항목은 처음 보여 드리려고 넣어 둔 샘플이에요. 직접 쓰기 시작하면 지워 주세요.</p><button class="btn danger" type="button" data-act="clear-ex">예시 모두 지우기</button></section>` : ""}`;
   }
 
@@ -3132,6 +3167,9 @@ ${ev.join("\n")}
       if (act === "catbudget") return openCatBudget();
       if (act === "dday-new") return openDday({ id: newId(), title: "", date: ymd(addDays(new Date(), 30)) }, true);
       if (act === "dday-more") { showAllDd = !showAllDd; return renderToday(); }
+      if (act === "ins-more") { showAllIns = !showAllIns; return renderToday(); }
+      if (act === "todos-more") { showAllTodos = !showAllTodos; return renderToday(); }
+      if (act === "habits-week") { prefs.habitsWeek = !prefs.habitsWeek; savePrefs(); return renderToday(); }
       if (act === "settings") return openSettings();
       if (act === "routines") return openRoutines();
       if (act === "reflect") return openReview(actEl.dataset.date || todayStr());
