@@ -678,6 +678,20 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
 .taxrow .dn { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--fg2); white-space: nowrap; }
 .taxrow .dn.soon { color: var(--red); }
 .bigmoney.minus { color: var(--red); }
+/* v9: AI briefing, voice, photo in chat */
+.brief { background: linear-gradient(135deg, var(--purple-soft), var(--blue-soft)); border-radius: 20px; padding: 18px 20px; display: grid; gap: 8px; }
+.brief .who { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--purple); }
+.brief .who svg { width: 16px; height: 16px; }
+.brief p { margin: 0; font-size: 15px; line-height: 1.65; color: var(--fg); white-space: pre-wrap; }
+.brief .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.brief.empty { background: var(--card); }
+.composer button.ghost { background: var(--gray-soft); color: var(--fg2); }
+.composer button.ghost.live { background: var(--red-soft); color: var(--red); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.msg.user img { display: block; max-width: 220px; max-height: 220px; border-radius: 12px; margin-top: 6px; }
+.msg.user .cap { display: block; font-size: 12px; opacity: .85; margin-top: 4px; }
+.aibox { background: var(--purple-soft); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.6; color: var(--fg); white-space: pre-wrap; }
+.aibox b { display: block; font-size: 12px; color: var(--purple); margin-bottom: 4px; }
 </style>
 </head>
 <body>
@@ -717,6 +731,9 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
   <div class="composer">
     <form id="ask" autocomplete="off">
       <input id="ask-input" type="text" maxlength="500" placeholder="무엇이든 말씀해 주세요" aria-label="비서에게 부탁하기">
+      <button type="button" class="ghost" id="ask-photo" aria-label="사진으로 등록"></button>
+      <button type="button" class="ghost" id="ask-mic" aria-label="말로 하기" hidden></button>
+      <input id="ask-file" type="file" accept="image/*" hidden>
       <button type="submit" id="ask-send" aria-label="보내기"></button>
     </form>
     <div class="off" id="ask-off" hidden></div>
@@ -800,6 +817,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     <div class="seg2" role="group" aria-label="돌아보기 기간"><button type="button" class="jv" data-rp="week" aria-pressed="true">주간</button><button type="button" class="jv" data-rp="month" aria-pressed="false">월간</button></div>
     <div class="wkhead"><button class="iconbtn" type="button" data-wk="-1" aria-label="지난주">‹</button><div style="text-align:center"><b id="wk-range"></b><div class="muted small" id="wk-label"></div></div><button class="iconbtn" type="button" data-wk="1" aria-label="다음 주">›</button></div>
     <div id="wk-body" style="display:grid;gap:12px"></div>
+    <div id="wk-ai"></div>
     <form class="field" id="f-wknote" autocomplete="off"><label for="wk-note">이번 주 한 줄 정리</label><textarea id="wk-note" maxlength="500" placeholder="잘한 점, 다음 주에 바꿔 볼 점을 짧게"></textarea>
       <button class="btn primary" type="submit">정리 저장</button></form>
   </div>
@@ -813,6 +831,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     <div class="seg2" role="group" aria-label="돌아보기 기간"><button type="button" class="jv" data-rp="week" aria-pressed="false">주간</button><button type="button" class="jv" data-rp="month" aria-pressed="true">월간</button></div>
     <div class="wkhead"><button class="iconbtn" type="button" data-mo="-1" aria-label="지난달">‹</button><div style="text-align:center"><b id="mo-range"></b><div class="muted small" id="mo-label"></div></div><button class="iconbtn" type="button" data-mo="1" aria-label="다음 달">›</button></div>
     <div id="mo-body" style="display:grid;gap:12px"></div>
+    <div id="mo-ai"></div>
   </div>
 </div>
 
@@ -1163,6 +1182,8 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
 
   ICON.camera = svg('<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z"/><circle cx="12" cy="12.5" r="3.5"/>', 2);
   ICON.trash = svg('<path d="M4.5 7h15M9.5 7V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2V7M6.5 7l.8 11.6c.1.8.7 1.4 1.5 1.4h6.4c.8 0 1.4-.6 1.5-1.4L17.5 7M10.2 11v5.5M13.8 11v5.5"/>', 2);
+  ICON.mic = svg('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21M9 21h6"/>');
+  ICON.spark = svg('<path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8zM19 16l.8 2.2 2.2.8-2.2.8L19 22l-.8-2.2-2.2-.8 2.2-.8z"/>');
   ICON.search = svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>');
   ICON.cal = svg('<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>', 2);
   ICON.star = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3.2 2.6 5.5 6 .8-4.4 4.1 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8Z"/></svg>';
@@ -1515,6 +1536,35 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       }).join("")}</div></div>`);
   }
 
+  // ---- the assistant's morning note: one Gemini call a day, saved on the day record so every device shows the same note
+  const LS_BRIEFTRY = "schedule-desk.brieftry.v1";
+  let briefBusy = false;
+  function briefCard(d) {
+    if (!sample || !canWrite) return "";
+    if (d.brief) return `<section class="brief"><div class="who">${ICON.spark}비서의 아침 한마디</div><p>${esc(d.brief)}</p><div class="foot"><span class="muted small">${d.briefAt ? fmtT(String(d.briefAt).slice(11, 16)) + "에 받음" : ""}</span><button class="link" type="button" data-act="brief" ${briefBusy ? "disabled" : ""}>${briefBusy ? "받는 중…" : "다시 받기"}</button></div></section>`;
+    return `<section class="brief empty"><div class="who">${ICON.spark}비서의 아침 한마디</div><p class="muted" style="font-size:14px">오늘 일정, 할 일, 습관, 돈 흐름을 보고 오늘 챙길 것을 짧게 정리해 드려요.</p><div class="foot"><span></span><button class="btn sm primary" type="button" data-act="brief" ${briefBusy ? "disabled" : ""}>${briefBusy ? "받는 중…" : "오늘 브리핑 받기"}</button></div></section>`;
+  }
+  async function makeBrief(auto) {
+    if (briefBusy || !sample || !canWrite) return;
+    const today = todayStr();
+    if (auto) { try { if (localStorage.getItem(LS_BRIEFTRY) === today) return; localStorage.setItem(LS_BRIEFTRY, today); } catch (e) {} }
+    briefBusy = true; if (prefs.tab === "today") renderToday();
+    try {
+      const prompt = `${context()}
+
+위 데이터를 바탕으로 사용자의 오늘 하루 브리핑을 써 줘. 한국어 해요체, 3~4문장, 줄바꿈 없이. 인사말과 마크다운은 쓰지 마.
+첫 문장은 오늘 가장 중요한 한 가지(마감, 일정, 발송, 신고 등). 그 다음 돈이나 습관에서 눈여겨볼 것 하나. 마지막은 짧은 응원 한마디. 데이터에 없는 사실은 지어내지 마.
+반드시 JSON 하나만: {"brief":"..."}`;
+      const res = await geminiJson(prompt);
+      const text = res && typeof res.brief === "string" ? res.brief.trim().replace(/\*\*/g, "").slice(0, 400) : "";
+      if (!text) throw new Error("empty");
+      await saveDay(today, { brief: text, briefAt: new Date().toISOString() });
+      if (!auto) toast("오늘 브리핑을 받았어요");
+    } catch (e) {
+      if (!auto) toast(e && e.code === "overloaded" ? "구글 서버가 붐벼요. 잠시 뒤에 다시 눌러 주세요" : e && e.code === "rate_limited" ? "Gemini 사용 한도에 걸렸어요. 잠시 뒤에 다시 해 주세요" : "브리핑을 받지 못했어요. 잠시 뒤에 다시 해 주세요");
+    } finally { briefBusy = false; if (prefs.tab === "today") renderToday(); }
+  }
+
   // ================================================================ render: home
   function renderToday() {
     const today = todayStr(), d = dayDoc(today), todays = eventsOn(today), open = openTodos();
@@ -1528,6 +1578,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     $("tab-today").innerHTML = `
       ${appbar("홈", searchBtn + gearBtn)}
       <section class="hello"><p class="date">${longDate(today)}</p><h2>${greeting()}</h2></section>
+      ${briefCard(d)}
       <section class="card">
         <div class="stats3">
           <button type="button" data-goto="focus"><span>몰입 시간</span><b>${hm(focusMin(f => f.date === today))}</b></button>
@@ -1863,8 +1914,10 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     });
   }
   window.addEventListener("resize", () => requestAnimationFrame(fitNumbers));
+  let briefAutoTimer = 0;
   function renderAll() {
     for (const t of TABS) $("tab-" + t).hidden = prefs.tab !== t;
+    if (sample && canWrite && mode !== "loading" && !dayDoc(todayStr()).brief && new Date().getHours() >= 5) { clearTimeout(briefAutoTimer); briefAutoTimer = setTimeout(() => makeBrief(true), 2500); }
     document.querySelectorAll("[data-tab]").forEach(b => { if (b.dataset.tab === prefs.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     $("askwrap").hidden = !$("chatview").hidden || (prefs.tab === "focus" && !!timer);
     // keep what the person is typing when live data re-renders the tab
@@ -2297,7 +2350,41 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       </div>`;
     const wk = S.weeks.find(w => w.id === ymd(ws));
     if (document.activeElement !== $("wk-note")) $("wk-note").value = (wk && wk.note) || "";
+    $("wk-ai").innerHTML = aiCommentBox(wk, "week", ymd(ws));
   }
+  let aiCommentBusy = "";
+  function aiCommentBox(doc, kind, id) {
+    if (!sample || !canWrite) return "";
+    const busyNow = aiCommentBusy === id;
+    if (doc && doc.ai) return `<div class="aibox"><b>${ICON.spark} 비서의 코멘트</b>${esc(doc.ai)}<div style="margin-top:8px"><button class="link" type="button" data-aicomment="${kind}:${id}" ${busyNow ? "disabled" : ""}>${busyNow ? "받는 중…" : "다시 받기"}</button></div></div>`;
+    return `<button class="btn soft" type="button" data-aicomment="${kind}:${id}" ${busyNow ? "disabled" : ""}>${busyNow ? "코멘트 받는 중…" : `${kind === "week" ? "이번 주" : "이 달"} AI 코멘트 받기`}</button>`;
+  }
+  async function aiComment(kind, id) {
+    if (aiCommentBusy || !sample || !canWrite) return;
+    aiCommentBusy = id; if (kind === "week") renderWeekly(); else renderMonthly();
+    try {
+      let facts;
+      if (kind === "week") {
+        const rp = weekReport(parse(id));
+        facts = `기간: ${id}부터 7일 / 몰입 ${hm(rp.focusT)} (목표 ${hours.focusGoal || 10}시간) / 습관 달성률 ${rp.hRate}% (${rp.habits.map(h => `${h.text} ${h.n}/${h.t}`).join(", ") || "없음"}) / 끝낸 할 일 ${rp.doneTodos.length}개 (${rp.doneTodos.slice(0, 6).join(", ")}) / 지출 ${won(rp.expT)}원 (지난주 ${won(rp.prevExp)}원; ${rp.topCats.map(([c, v]) => `${(CAT[c] || CAT.etc).name} ${won(v)}`).join(", ")}) / 일기 ${rp.entries.length}일, 마음 날씨 ${Object.entries(rp.moods).map(([m, n]) => `${MOOD[m].name} ${n}`).join(", ") || "없음"}, 평균 에너지 ${rp.energy ? rp.energy.toFixed(1) : "-"}`;
+        const wk = S.weeks.find(w => w.id === id); if (wk && wk.note) facts += `\n사용자가 쓴 한 줄 정리: ${wk.note}`;
+      } else {
+        const rp = monthReport(parse(id + "-01"));
+        facts = `기간: ${id} (${rp.elapsed}일 지남) / 지출 ${won(rp.exp)}원, 수입 ${won(rp.inc)}원 (지난달 지출 ${won(rp.prevExp)}원; ${rp.cats.slice(0, 4).map(([c, v]) => `${(CAT[c] || CAT.etc).name} ${won(v)}`).join(", ")}) / 몰입 ${hm(rp.focusT)} / 습관 달성률 ${rp.hRate}% / 끝낸 할 일 ${rp.done}개 / 일기 ${rp.entries.length}일, 평균 에너지 ${rp.energy ? rp.energy.toFixed(1) : "-"}`;
+      }
+      const prompt = `너는 다정하지만 솔직한 개인 비서야. 아래 ${kind === "week" ? "한 주" : "한 달"} 기록을 보고 사용자에게 코멘트를 써 줘. 한국어 해요체, 3~4문장, 마크다운 금지.
+1) 잘한 점 하나를 구체적인 숫자로 짚고 2) 아쉬운 점이나 눈에 띄는 패턴 하나 3) 다음 ${kind === "week" ? "주" : "달"}에 해 볼 작은 제안 하나. 데이터에 없는 건 지어내지 마.
+${facts}
+반드시 JSON 하나만: {"comment":"..."}`;
+      const res = await geminiJson(prompt);
+      const text = res && typeof res.comment === "string" ? res.comment.trim().replace(/\*\*/g, "").slice(0, 500) : "";
+      if (!text) throw new Error("empty");
+      const docId = kind === "week" ? id : `month-${id}`, cur = S.weeks.find(w => w.id === docId) || { id: docId };
+      await put("weeks", { ...cur, id: docId, ai: text, aiAt: new Date().toISOString() });
+    } catch (e) { toast(e && e.code === "overloaded" ? "구글 서버가 붐벼요. 잠시 뒤에 다시 눌러 주세요" : e && e.code === "rate_limited" ? "Gemini 사용 한도에 걸렸어요. 잠시 뒤에 다시 해 주세요" : "코멘트를 받지 못했어요. 잠시 뒤에 다시 해 주세요"); }
+    finally { aiCommentBusy = ""; if (kind === "week") renderWeekly(); else renderMonthly(); }
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-aicomment]"); if (!b || b.disabled) return; const [k, id] = b.dataset.aicomment.split(":"); aiComment(k, id); });
   function openWeekly(ws) { wkCursor = weekStart(ws || new Date()); renderWeekly(); openSheet("sh-weekly", "wk-range"); }
   $("wk-sheet").addEventListener("click", e => {
     const b = e.target.closest("[data-wk]");
@@ -2503,6 +2590,8 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
         ${Object.keys(rp.moods).length ? `<div class="moods">${MOODS.filter(mm => rp.moods[mm.id]).map(mm => `<span data-tone="${mm.tone}">${MOOD_ICON[mm.id]}${mm.name} ${rp.moods[mm.id]}</span>`).join("")}</div>` : `<div class="muted small">마음 날씨 기록이 없어요.</div>`}
         ${rp.photos.length ? `<div class="wphotos">${rp.photos.slice(0, 12).map(x => `<button type="button" data-wkphoto="${esc(x.id)}" aria-label="사진 크게 보기"><img src="${x.thumb}" alt=""></button>`).join("")}</div>` : ""}
       </div>`;
+    const mid = `${y}-${pad(m)}`;
+    $("mo-ai").innerHTML = aiCommentBox(S.weeks.find(w => w.id === `month-${mid}`), "month", mid);
   }
   function openMonthly(d) {
     setTimeout(fitNumbers, 0); moCursor = firstOfMonth(d || new Date()); if (moCursor > firstOfMonth(new Date())) moCursor = firstOfMonth(new Date()); renderMonthly(); openSheet("sh-monthly", "mo-range"); }
@@ -2932,6 +3021,7 @@ ${ev.join("\n")}
       if (act === "budget") return openBudget();
       if (act === "search") return openSearch();
       if (act === "prioritize") return prioritize();
+      if (act === "brief") return makeBrief(false);
       if (act === "book-view") { prefs.book = actEl.dataset.book === "shop" ? "shop" : "personal"; savePrefs(); return renderMoney(); }
       if (act === "monthly") return openMonthly(actEl.dataset.date ? parse(actEl.dataset.date) : new Date());
       if (act === "catbudget") return openCatBudget();
@@ -3000,7 +3090,7 @@ ${ev.join("\n")}
   // ================================================================ assistant
   let sample = null, chat = [], busy = null, undoMap = {};
   try { chat = JSON.parse(localStorage.getItem(LS_CHAT) || "[]"); if (!Array.isArray(chat)) chat = []; } catch (e) { chat = []; }
-  function saveChat() { try { localStorage.setItem(LS_CHAT, JSON.stringify(chat.filter(m => !m.pending).slice(-40).map(m => ({ ...m, running: false, steps: undefined })))); } catch (e) {} }
+  function saveChat() { try { localStorage.setItem(LS_CHAT, JSON.stringify(chat.filter(m => !m.pending).slice(-40).map((m, i, a) => ({ ...m, running: false, steps: undefined, img: i >= a.length - 6 ? m.img : undefined })))); } catch (e) {} }
   const SUGGEST = ["오늘 일정 정리해 줘", "내일 저녁 8시에 1시간 운동 넣어줘", "평일 9시부터 6시까지 회사, 반복 일정으로 넣어줘", "이번 주에 비는 시간 언제야?", "물 2리터 마시기 습관 추가해줘", "점심 9천5백원 카드로 썼어"];
   function openChat() {
     $("chatview").hidden = false; $("askwrap").hidden = true;
@@ -3023,7 +3113,7 @@ ${ev.join("\n")}
   function scrollChat() { const s = $("chatscroll"); s.scrollTop = s.scrollHeight; }
   function renderChat() {
     const msgs = chat.map(m => {
-      if (m.role === "user") return `<div class="msg user">${esc(m.text)}</div>`;
+      if (m.role === "user") return `<div class="msg user">${esc(m.text)}${m.img ? `<img src="${m.img}" alt="보낸 사진">` : m.hadImg ? `<span class="cap">📷 사진을 보냈어요</span>` : ""}</div>`;
       if (m.pending) return `<div class="msg bot"><span class="typing" aria-label="생각 중"><i></i><i></i><i></i></span>${m.note ? `<span class="muted small">${esc(m.note)}</span>` : ""}</div>`;
       const rc = (m.receipts || []).length ? `<div class="receipts">${m.receipts.map((r, ri) => `<div class="receipt${r.fail ? " fail" : ""}${m.undone ? " undone" : ""}">${r.fail ? ICON.x : ICON.check}<span>${esc(r.label)}${r.links ? `<span class="rlinks">${r.links.filter(l => /^https:\/\/(map\.naver\.com|m\.search\.naver\.com)\//.test(l.url)).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</span>` : ""}${r.copy ? (r.book && browserOK && canWrite
           ? `<span class="rlinks"><button type="button" class="copybtn" data-book="${m.id}:${ri}">네이버 예약 진행하기</button><button type="button" class="copybtn ghost" data-copy="${m.id}:${ri}">요청문 복사</button></span><span class="muted small" style="display:block;margin-top:6px">누르면 여기서 바로 진행하고, 마지막 예약 버튼은 확인받고 눌러요.</span>`
@@ -3048,6 +3138,7 @@ ${ev.join("\n")}
     btn.innerHTML = busy ? ICON.stop : ICON.send;
     btn.setAttribute("aria-label", busy ? "멈추기" : "보내기");
     $("ask-input").disabled = !!busy;
+    $("ask-photo").disabled = !!busy; const mb = $("ask-mic"); if (mb) mb.disabled = !!busy;
   }
 
   function dateTable() {
@@ -3355,23 +3446,24 @@ action 형식:
     try { for (const f of [...fns].reverse()) await f(); m.undone = true; delete undoMap[id]; saveChat(); renderChat(); toast("되돌렸어요"); }
     catch (e) { toast("되돌리지 못했어요"); }
   }
-  async function ask() {
+  async function ask(opt = {}) {
     if (busy) { busy.abort(); return; }
-    const text = $("ask-input").value.trim();
-    if (!text || !sample) return;
+    const text = (opt.text != null ? opt.text : $("ask-input").value).trim();
+    if ((!text && !opt.image) || !sample) return;
     if (!canWrite) { toast("보기 전용이라 비서를 쓸 수 없어요"); return; }
     $("ask-input").value = "";
     if (booking && booking.waiting) return bookingReply(text);
     const history = chat.filter(m => !m.pending && !m.err).slice(-8).map(m => `${m.role === "user" ? "사용자" : "비서"}: ${m.text}`).join("\n");
-    chat.push({ id: newId(), role: "user", text });
+    chat.push({ id: newId(), role: "user", text: text || (opt.image ? "이 사진에서 일정, 할 일, 지출을 찾아 넣어 줘" : ""), img: opt.image ? opt.image.thumb : undefined, hadImg: !!opt.image });
     const pend = { id: newId(), role: "bot", pending: true };
     chat.push(pend);
     busy = new AbortController(); setComposer(); renderChat(); scrollChat();
     const onRetry = n => { pend.note = n === 1 ? "구글 서버가 붐벼서 다시 시도하는 중…" : "한 번 더 시도하는 중…"; renderChat(); scrollChat(); };
-    const prompt = `${RULES}\n\n===== 사용자 데이터 =====\n${context()}\n\n===== 최근 대화 =====\n${history || "(없음)"}\n\n===== 사용자의 새 메시지 =====\n${text}`;
+    const imgNote = opt.image ? `\n\n===== 첨부 사진 =====\n사용자가 사진을 함께 보냈어. 초대장, 예약 확인 문자, 영수증, 일정표 캡처, 손글씨 메모일 수 있어. 사진에서 날짜·시간·장소·금액을 읽어 알맞은 actions(add_event, add_todo, add_tx, add_dday)로 넣고, reply에 무엇을 넣었는지 짧게 적어. 사진에 날짜가 없으면 사용자의 글을 따르고, 둘 다 없으면 actions 없이 되물어.` : "";
+    const prompt = `${RULES}\n\n===== 사용자 데이터 =====\n${context()}\n\n===== 최근 대화 =====\n${history || "(없음)"}${imgNote}\n\n===== 사용자의 새 메시지 =====\n${text || "(사진만 보냄)"}`;
     let res;
     try {
-      res = await sample.json(prompt, { modelTier: "quick", cache: false, signal: busy.signal, onRetry });
+      res = await sample.json(prompt, { modelTier: "quick", cache: false, signal: busy.signal, onRetry, images: opt.image ? [{ mime: "image/jpeg", data: opt.image.full.split(",")[1] }] : undefined });
     } catch (e) {
       busy = null; setComposer();
       const code = e && e.code;
@@ -3794,6 +3886,35 @@ action 형식:
     } finally { btns.forEach(b => { b.disabled = false; }); }
   }
   $("au-google").addEventListener("click", googleSignIn);
+
+  // ---- chat: send a photo
+  $("ask-photo").innerHTML = ICON.camera;
+  $("ask-photo").addEventListener("click", () => { if (busy) return; $("ask-file").click(); });
+  $("ask-file").addEventListener("change", async e => {
+    const f = (e.target.files || [])[0]; e.target.value = ""; if (!f) return;
+    try {
+      const img = await loadImage(f);
+      const full = toJpeg(img, 1600, 1200000), thumb = toJpeg(img, 240, 30000);
+      ask({ image: { full: full.data, thumb: thumb.data } });
+    } catch (ex) { toast("사진을 열지 못했어요. JPG나 PNG 사진으로 다시 골라 주세요"); }
+  });
+  // ---- chat: speak instead of typing (uses the phone's own speech recognition)
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  if (SR) {
+    const mb = $("ask-mic"); mb.hidden = false; mb.innerHTML = ICON.mic;
+    mb.addEventListener("click", () => {
+      if (rec) { try { rec.stop(); } catch (e) {} return; }
+      if (busy) return;
+      let finalText = "", base = $("ask-input").value.trim();
+      rec = new SR(); rec.lang = "ko-KR"; rec.interimResults = true; rec.continuous = false;
+      mb.classList.add("live"); mb.setAttribute("aria-label", "듣는 중 · 누르면 멈춤"); $("ask-input").placeholder = "듣고 있어요…";
+      rec.onresult = ev => { let interim = ""; for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = ev.results[i][0].transcript; if (ev.results[i].isFinal) finalText += t; else interim += t; } $("ask-input").value = [base, finalText + interim].filter(Boolean).join(" "); };
+      rec.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") toast("마이크 사용이 막혀 있어요. 브라우저 설정에서 마이크를 허용해 주세요"); else if (ev.error !== "aborted" && ev.error !== "no-speech") toast("잘 못 들었어요. 다시 말씀해 주세요"); };
+      rec.onend = () => { rec = null; mb.classList.remove("live"); mb.setAttribute("aria-label", "말로 하기"); $("ask-input").placeholder = "무엇이든 말씀해 주세요"; if (finalText.trim()) $("ask-input").focus(); };
+      try { rec.start(); } catch (e) { rec = null; mb.classList.remove("live"); }
+    });
+  }
   $("f-auth").addEventListener("submit", e => {
     e.preventDefault();
     if (!linkPending) return authGo("login");
