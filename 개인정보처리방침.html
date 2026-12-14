@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DAYTO 개인정보처리방침</title>
+<style>
+  body { margin: 0; padding: 32px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; background: #f2f4f6; color: #191f28; line-height: 1.7; }
+  main { max-width: 680px; margin: 0 auto; background: #fff; border-radius: 20px; padding: 28px 24px; }
+  h1 { margin: 0 0 4px; font-size: 24px; } h2 { margin: 28px 0 8px; font-size: 17px; }
+  p, li { margin: 0 0 8px; font-size: 15px; } ul { padding-left: 20px; }
+  .muted { color: #6b7684; font-size: 13px; }
+  @media (prefers-color-scheme: dark) { body { background: #111317; color: #eceef1; } main { background: #1b1e24; } .muted { color: #8b95a1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>DAYTO 개인정보처리방침</h1>
+  <p class="muted">시행일: 2026년 12월 14일</p>
+
+  <h2>1. 이 앱이 하는 일</h2>
+  <p>DAYTO(데이토)는 일정, 할 일, 습관, 몰입 시간, 일기와 사진, 가계부를 한곳에 기록하고 돌아보는 개인용 비서 앱입니다. 기록은 사용자 본인만 볼 수 있습니다.</p>
+
+  <h2>2. 저장하는 정보</h2>
+  <ul>
+    <li><b>계정 정보</b>: 이메일 주소, 로그인 방식(이메일, Google, Apple). Google이나 Apple로 로그인하면 해당 서비스가 제공하는 이름과 이메일만 받습니다.</li>
+    <li><b>사용자가 직접 입력한 기록</b>: 일정, 할 일, 습관, 몰입 기록, 일기와 사진, 가계부와 사업 장부, 디데이, 설정.</li>
+    <li><b>Gemini API 키</b>(선택): AI 비서 기능을 쓰기 위해 사용자가 직접 넣은 키. 사용자의 계정 안에만 저장됩니다.</li>
+  </ul>
+  <p>위치 정보, 연락처, 광고 식별자는 수집하지 않습니다. 앱 안에 광고나 분석 추적 도구가 없습니다.</p>
+
+  <h2>3. 정보가 저장되는 곳</h2>
+  <p>기록은 Google Firebase(Authentication, Cloud Firestore)에 저장되며, 사용자 본인만 읽고 쓸 수 있도록 보안 규칙이 설정되어 있습니다. 전송 구간은 암호화됩니다. 앱을 쓰는 기기에도 빠른 표시를 위해 일부 기록이 임시로 저장됩니다.</p>
+
+  <h2>4. AI 비서(Gemini) 사용 시</h2>
+  <p>사용자가 Gemini API 키를 넣고 비서에게 말하거나, 영수증·일정표 사진을 보내거나, 아침 브리핑·AI 코멘트를 받을 때는 그 요청에 필요한 일정·할 일·일기·가계부 요약과 보낸 사진이 Google의 Gemini API로 전송됩니다. 이 전송은 사용자가 직접 기능을 쓸 때만 일어나며, 키를 넣지 않으면 어떤 정보도 Google AI로 가지 않습니다. 전송된 내용은 Google의 API 이용약관에 따라 처리됩니다.</p>
+
+  <h2>5. 제3자 제공</h2>
+  <p>위 3항과 4항의 서비스 제공자 외에는 누구에게도 정보를 제공하거나 판매하지 않습니다.</p>
+
+  <h2>6. 보관 기간과 삭제</h2>
+  <ul>
+    <li>기록은 사용자가 지우기 전까지 보관됩니다. 각 항목은 앱 안에서 언제든 삭제할 수 있습니다.</li>
+    <li><b>계정 삭제</b>: 설정 → 계정 → "계정과 모든 기록 삭제"를 누르면 계정과 서버에 저장된 모든 기록이 즉시 삭제되며 복구할 수 없습니다.</li>
+    <li>삭제 전에 설정 → 백업에서 기록을 파일로 내려받을 수 있습니다.</li>
+  </ul>
+
+  <h2>7. 아동의 개인정보</h2>
+  <p>이 앱은 만 14세 미만 아동을 대상으로 하지 않습니다.</p>
+
+  <h2>8. 문의</h2>
+  <p>개인정보와 관련한 문의는 앱스토어 앱 페이지에 적힌 개발자 연락처로 보내 주세요.</p>
+
+  <h2>9. 변경</h2>
+  <p>방침이 바뀌면 이 페이지에 시행일과 함께 올립니다.</p>
+</main>
+</body>
+</html>

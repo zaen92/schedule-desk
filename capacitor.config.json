@@ -8,8 +8,31 @@
     "backgroundColor": "#f2f4f6"
   },
   "plugins": {
-    "Keyboard": { "resize": "native", "resizeOnFullScreen": true },
-    "SplashScreen": { "launchShowDuration": 0 },
-    "FirebaseAuthentication": { "skipNativeAuth": false, "providers": ["google.com", "apple.com"] }
+    "Keyboard": {
+      "resize": "native",
+      "resizeOnFullScreen": true
+    },
+    "SplashScreen": {
+      "launchShowDuration": 0
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com",
+        "apple.com"
+      ]
+    }
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "swiftToolsVersion": "6.1",
+        "packageTraits": {
+          "@capacitor-firebase/authentication": [
+            "Google"
+          ]
+        }
+      }
+    }
   }
 }

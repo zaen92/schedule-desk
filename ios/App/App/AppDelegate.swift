@@ -1,8 +1,13 @@
 import UIKit
 import Capacitor
+import FirebaseCore
 
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // GoogleService-Info.plist comes from the Firebase console (iOS app). Without it the app still runs; only Google/Apple sign-in is off.
+        if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
+            FirebaseApp.configure()
+        }
         return true
     }
 

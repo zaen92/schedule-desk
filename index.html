@@ -457,6 +457,11 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .gbtn { background: #fff; color: #1f1f1f; box-shadow: inset 0 0 0 1px #dadce0; gap: 10px; }
 .gbtn:hover { background: #f8f9fa; }
 .gbtn svg { width: 20px; height: 20px; flex: none; }
+.abtn { background: #000; color: #fff; gap: 10px; }
+.abtn svg { width: 18px; height: 18px; flex: none; }
+:root[data-mode="dark"] .abtn, :root[data-mode="system"] .abtn { background: #fff; color: #000; }
+@media (prefers-color-scheme: light) { :root[data-mode="system"] .abtn { background: #000; color: #fff; } }
+.danger-zone { display: grid; gap: 6px; }
 .ordiv { display: flex; align-items: center; gap: 10px; color: var(--fg3); font-size: 13px; }
 .ordiv::before, .ordiv::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
@@ -996,6 +1001,8 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
       <div class="setrow"><div class="grow"><b id="st-email">-</b><span class="muted small" id="st-syncinfo"></span></div><button class="btn" type="button" id="st-logout">로그아웃</button></div>
       <div class="setrow" id="st-google-row" hidden><span style="width:22px;height:22px;flex:none"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span><div class="grow"><b>구글 계정</b><span class="muted small" id="st-google-info"></span></div><button class="btn" type="button" id="st-google">연결하기</button></div>
       <div class="note" id="st-acc-msg" hidden></div>
+      <div class="danger-zone"><button class="link" type="button" id="st-delete" style="color:var(--red);justify-self:start">계정과 모든 기록 삭제</button><p class="muted small" id="st-delete-note" hidden>일정, 할 일, 습관, 일기와 사진, 가계부, 설정이 모두 지워지고 되돌릴 수 없어요. 먼저 백업을 내려받아 두세요.</p>
+        <div class="delopts" id="st-delete-opts"></div></div>
     </div>
     <form class="setsec" id="f-ai" novalidate>
       <h3>AI 비서 (Gemini)</h3>
@@ -1062,6 +1069,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
   <form class="authbox" id="f-auth" novalidate>
     <div><h1>DAYTO</h1><p class="muted" style="margin:6px 0 0">데이토 · 오늘을 계획하고 하루를 쌓아 가는 나만의 비서예요. 로그인하면 컴퓨터와 휴대폰에서 같은 내용을 볼 수 있어요.</p></div>
     <button class="btn big gbtn" type="button" id="au-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>구글로 계속하기</button>
+    <button class="btn big abtn" type="button" id="au-apple" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8C6.9 7.4 5.4 8.3 4.6 9.7c-1.8 3.1-.5 7.6 1.3 10.1.9 1.2 1.9 2.6 3.2 2.5 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.2-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1.1-2.8-4.3zM14.1 5.8c.7-.8 1.1-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>Apple로 계속하기</button>
     <div class="ordiv">또는 이메일로</div>
     <div class="field"><label for="au-email">이메일</label><input id="au-email" type="email" class="input" autocomplete="username" inputmode="email"></div>
     <div class="field"><label for="au-pw">비밀번호</label><input id="au-pw" type="password" class="input" autocomplete="current-password"></div>
@@ -3746,6 +3754,50 @@ action 형식:
     b.hidden = true; $("ai-key").placeholder = "AIza로 시작하는 키"; note("ai-msg", "키를 지웠어요.", "ok");
   });
   $("st-logout").addEventListener("click", () => { if (fauth) fauth.signOut(); });
+  $("st-delete").addEventListener("click", () => {
+    $("st-delete-note").hidden = false;
+    delButtons("st-delete-opts", "정말 삭제하기", deleteAccount);
+    const arm = document.querySelector('#st-delete-opts [data-d="arm"]'); if (arm) arm.click();
+  });
+  async function deleteAccount() {
+    const u = fauth && fauth.currentUser; if (!u || mode !== "db") return;
+    const b = $("st-delete"); b.disabled = true; note("st-acc-msg", "기록을 지우는 중이에요…", "warn");
+    try {
+      const root = fdb.collection("users").doc(u.uid);
+      for (const name of [...COLLS, "photos", "photoFull", "settings", "ledgerMeta"]) {
+        for (;;) {
+          const snap = await root.collection(name).limit(300).get();
+          if (snap.empty) break;
+          const batch = fdb.batch(); snap.docs.forEach(d => batch.delete(d.ref)); await batch.commit();
+          if (snap.size < 300) break;
+        }
+      }
+      try { localStorage.removeItem(LS_CHAT); localStorage.removeItem(LS_AI); } catch (e) {}
+      await u.delete();
+      toast("계정과 기록을 모두 지웠어요");
+    } catch (e) {
+      if (e && e.code === "auth/requires-recent-login") note("st-acc-msg", "기록은 지웠지만 계정 삭제는 최근에 로그인한 뒤에만 할 수 있어요. 로그아웃 후 다시 로그인해서 한 번 더 눌러 주세요.", "err");
+      else note("st-acc-msg", "삭제하지 못했어요. 연결을 확인하고 다시 해 주세요.", "err");
+      b.disabled = false;
+    }
+  }
+  // inside the iPhone app (Capacitor) Google's sign-in page refuses the in-app browser, so the native sheet is used instead
+  const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+  const NATIVE_IOS = NATIVE && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "ios";
+  const nativePlugin = name => { try { if (window.Capacitor.registerPlugin) return window.Capacitor.registerPlugin(name); return window.Capacitor.Plugins && window.Capacitor.Plugins[name]; } catch (e) { return null; } };
+  const nativeCancelled = e => /cancel|canceled|cancelled|1001/i.test(String(e && (e.message || e.code) || ""));
+  async function nativeCredential(kind) {
+    const plug = nativePlugin("FirebaseAuthentication");
+    if (!plug) throw new Error("native-missing");
+    if (kind === "apple") {
+      const res = await plug.signInWithApple({ skipNativeAuth: true, scopes: ["email", "name"] });
+      const c = res && res.credential; if (!c || !c.idToken) throw new Error("cancelled");
+      return new firebase.auth.OAuthProvider("apple.com").credential({ idToken: c.idToken, rawNonce: c.nonce });
+    }
+    const res = await plug.signInWithGoogle({ skipNativeAuth: true });
+    const c = res && res.credential; if (!c || !c.idToken) throw new Error("cancelled");
+    return firebase.auth.GoogleAuthProvider.credential(c.idToken, c.accessToken || null);
+  }
   const gProvider = () => { const pr = new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({ prompt: "select_account" }); return pr; };
   const hasGoogle = u => !!(u && (u.providerData || []).some(x => x && x.providerId === "google.com"));
   function syncGoogleRow() {
@@ -3761,12 +3813,12 @@ action 형식:
     const u = fauth && fauth.currentUser; if (!u) return;
     const b = $("st-google"); b.disabled = true; note("st-acc-msg", "");
     try {
-      await u.linkWithPopup(gProvider());
+      if (NATIVE) await u.linkWithCredential(await nativeCredential("google")); else await u.linkWithPopup(gProvider());
       await u.reload().catch(() => {});
       note("st-acc-msg", "구글 계정을 연결했어요. 이제 구글로 계속하기로도 같은 기록에 들어와요.", "ok");
     } catch (e) {
       const c = e && e.code;
-      if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") {}
+      if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request" || nativeCancelled(e)) {}
       else if (c === "auth/credential-already-in-use" || c === "auth/email-already-in-use") note("st-acc-msg", "이 구글 계정은 이미 다른 DAYTO 계정에서 쓰고 있어요. 다른 구글 계정을 골라 주세요.", "err");
       else if (c === "auth/provider-already-linked") note("st-acc-msg", "이미 구글 계정이 연결되어 있어요.", "ok");
       else if (c === "auth/requires-recent-login") note("st-acc-msg", "보안을 위해 로그아웃 후 다시 로그인한 다음 연결해 주세요.", "err");
@@ -3972,8 +4024,14 @@ action 형식:
     return authErr(e);
   }
   async function googleSignIn() {
-    const btns = ["au-google", "au-login", "au-link", "au-signup", "au-reset"].map($); btns.forEach(b => { b.disabled = true; });
+    const btns = ["au-google", "au-apple", "au-login", "au-link", "au-signup", "au-reset"].map($); btns.forEach(b => { b.disabled = true; });
     authNote("");
+    if (NATIVE) {
+      try { await fauth.signInWithCredential(await nativeCredential("google")); }
+      catch (e) { if (!nativeCancelled(e)) authNote(e && e.message === "native-missing" ? "이 앱 버전에서는 구글 로그인을 쓸 수 없어요. 이메일로 로그인해 주세요." : googleErr(e)); }
+      finally { btns.forEach(b => { b.disabled = false; }); }
+      return;
+    }
     try { await fauth.signInWithPopup(gProvider()); }
     catch (e) {
       const c = e && e.code;
@@ -3983,6 +4041,15 @@ action 형식:
     } finally { btns.forEach(b => { b.disabled = false; }); }
   }
   $("au-google").addEventListener("click", googleSignIn);
+  async function appleSignIn() {
+    const btns = ["au-google", "au-apple", "au-login", "au-link", "au-signup", "au-reset"].map($); btns.forEach(b => { b.disabled = true; });
+    authNote("");
+    try { await fauth.signInWithCredential(await nativeCredential("apple")); }
+    catch (e) { if (!nativeCancelled(e)) authNote(e && e.code === "auth/account-exists-with-different-credential" ? "이 이메일은 다른 방법으로 가입돼 있어요. 그 방법으로 로그인해 주세요." : "Apple 로그인에 실패했어요. 잠시 후 다시 해 주세요."); }
+    finally { btns.forEach(b => { b.disabled = false; }); }
+  }
+  $("au-apple").addEventListener("click", appleSignIn);
+  if (NATIVE_IOS) { $("au-apple").hidden = false; $("au-link").hidden = true; }
 
   // ---- chat: send a photo
   $("ask-photo").innerHTML = ICON.camera;
