@@ -439,6 +439,15 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
   .sheet { animation: up .2s ease-out; }
   .chatview { animation: up .18s ease-out; }
   @keyframes up { from { transform: translateY(24px); opacity: .7; } }
+  .tabview.enter { animation: fadeup .22s ease-out; }
+  @keyframes fadeup { from { transform: translateY(10px); opacity: 0; } }
+  .toast:not([hidden]) { animation: up .18s ease-out; }
+  .todo3.zap { animation: zap .17s ease-in forwards; }
+  @keyframes zap { to { opacity: .25; transform: translateX(8px); } }
+  .todo3.zap .chk { animation: pop .3s ease-out; }
+  @keyframes pop { 40% { transform: scale(1.25); } }
+  .row:active, .todo3 .ttext:active, .dday:active, .jcard:active, .stats3 button:active { transform: scale(.985); transition: transform .08s; }
+  .brief, .card { transition: box-shadow .15s; }
   .switch span, .switch span::after { transition: all .15s ease; }
 }
 .authview { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: grid; place-items: center; overflow-y: auto;
@@ -692,6 +701,19 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
 .msg.user .cap { display: block; font-size: 12px; opacity: .85; margin-top: 4px; }
 .aibox { background: var(--purple-soft); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.6; color: var(--fg); white-space: pre-wrap; }
 .aibox b { display: block; font-size: 12px; color: var(--purple); margin-bottom: 4px; }
+/* v10: onboarding, yearly review, then-and-now */
+.onb { background: var(--card); border-radius: 20px; padding: 20px; display: grid; gap: 12px; border: 1.5px dashed var(--line); }
+.onb h2 { margin: 0; font-size: 17px; }
+.onb .step { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.onb .step i { width: 28px; height: 28px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); font-style: normal; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+.onb .step b { display: block; font-size: 15px; } .onb .step small { display: block; color: var(--fg3); font-size: 12px; }
+.ybars { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 4px !important; }
+.ybars span { font-size: 9px !important; } .ybars b { font-size: 9px; color: var(--fg3); font-weight: 600; white-space: nowrap; min-height: 12px; }
+.ybars div { grid-template-rows: auto minmax(0, 1fr) auto !important; }
+.ybars .cur i { background: var(--blue); } .ybars i { background: var(--line); } .ybars .zero i { opacity: .5; }
+.then { display: grid; gap: 8px; }
+.then .jrow { padding: 6px 0; }
+.then .when { font-size: 12px; font-weight: 700; color: var(--purple); }
 </style>
 </head>
 <body>
@@ -814,7 +836,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
 <div class="sheet-wrap" id="sh-weekly" hidden>
   <div class="sheet" id="wk-sheet">
     <header><h2>주간 돌아보기</h2><button class="iconbtn" type="button" data-close aria-label="닫기">✕</button></header>
-    <div class="seg2" role="group" aria-label="돌아보기 기간"><button type="button" class="jv" data-rp="week" aria-pressed="true">주간</button><button type="button" class="jv" data-rp="month" aria-pressed="false">월간</button></div>
+    <div class="seg2 seg3" role="group" aria-label="돌아보기 기간"><button type="button" class="jv" data-rp="week" aria-pressed="true">주간</button><button type="button" class="jv" data-rp="month" aria-pressed="false">월간</button><button type="button" class="jv" data-rp="year" aria-pressed="false">연간</button></div>
     <div class="wkhead"><button class="iconbtn" type="button" data-wk="-1" aria-label="지난주">‹</button><div style="text-align:center"><b id="wk-range"></b><div class="muted small" id="wk-label"></div></div><button class="iconbtn" type="button" data-wk="1" aria-label="다음 주">›</button></div>
     <div id="wk-body" style="display:grid;gap:12px"></div>
     <div id="wk-ai"></div>
@@ -828,10 +850,20 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
 <div class="sheet-wrap" id="sh-monthly" hidden>
   <div class="sheet" id="mo-sheet">
     <header><h2>월간 리포트</h2><button class="iconbtn" type="button" data-close aria-label="닫기">✕</button></header>
-    <div class="seg2" role="group" aria-label="돌아보기 기간"><button type="button" class="jv" data-rp="week" aria-pressed="false">주간</button><button type="button" class="jv" data-rp="month" aria-pressed="true">월간</button></div>
+    <div class="seg2 seg3" role="group" aria-label="돌아보기 기간"><button type="button" class="jv" data-rp="week" aria-pressed="false">주간</button><button type="button" class="jv" data-rp="month" aria-pressed="true">월간</button><button type="button" class="jv" data-rp="year" aria-pressed="false">연간</button></div>
     <div class="wkhead"><button class="iconbtn" type="button" data-mo="-1" aria-label="지난달">‹</button><div style="text-align:center"><b id="mo-range"></b><div class="muted small" id="mo-label"></div></div><button class="iconbtn" type="button" data-mo="1" aria-label="다음 달">›</button></div>
     <div id="mo-body" style="display:grid;gap:12px"></div>
     <div id="mo-ai"></div>
+  </div>
+</div>
+
+<!-- Yearly review sheet -->
+<div class="sheet-wrap" id="sh-yearly" hidden>
+  <div class="sheet" id="yr-sheet">
+    <header><h2>연간 돌아보기</h2><button class="iconbtn" type="button" data-close aria-label="닫기">✕</button></header>
+    <div class="seg2 seg3" role="group" aria-label="돌아보기 기간"><button type="button" class="jv" data-rp="week" aria-pressed="false">주간</button><button type="button" class="jv" data-rp="month" aria-pressed="false">월간</button><button type="button" class="jv" data-rp="year" aria-pressed="true">연간</button></div>
+    <div class="wkhead"><button class="iconbtn" type="button" data-yr="-1" aria-label="지난해">‹</button><div style="text-align:center"><b id="yr-range"></b><div class="muted small" id="yr-label"></div></div><button class="iconbtn" type="button" data-yr="1" aria-label="다음 해">›</button></div>
+    <div id="yr-body" style="display:grid;gap:12px"></div>
   </div>
 </div>
 
@@ -1452,6 +1484,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     }
     { const dw = new Date().getDay(), h = new Date().getHours();
       if ((dw === 0 && h >= 17) || dw === 1) out.push({ tone: "purple", icon: ICON.pen, b: dw === 0 ? "이번 주 돌아보기가 준비됐어요" : "지난주 돌아보기를 볼 수 있어요", s: "몰입, 습관, 지출, 일기를 한눈에", act: "weekly", date: dw === 0 ? today : ymd(addDays(new Date(), -7)) }); }
+    { const th = thenDates()[0]; if (th) { const x = dayDoc(th[1]); out.push({ tone: "purple", icon: ICON.pen, b: `${th[0]}: ${(entryLine(x) || (MOOD[x.mood] ? `마음 날씨 ${MOOD[x.mood].name}` : "사진 기록")).slice(0, 40)}`, s: longDate(th[1]), act: "reflect", date: th[1] }); } }
     if (new Date().getHours() >= 20 && !hasEntry(dayDoc(today))) out.push({ tone: "teal", icon: ICON.pen, b: "오늘 일기를 아직 안 남겼어요", s: "마음 날씨와 한 줄이면 충분해요", go: "review" });
     return out;
   }
@@ -1565,6 +1598,17 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
     } finally { briefBusy = false; if (prefs.tab === "today") renderToday(); }
   }
 
+  const thenDates = () => { const n = new Date(); return [["1년 전 오늘", ymd(new Date(n.getFullYear() - 1, n.getMonth(), n.getDate()))], ["한 달 전 오늘", ymd(new Date(n.getFullYear(), n.getMonth() - 1, n.getDate()))]].filter(([, ds]) => DATE_RE.test(ds) && ds < todayStr() && hasEntry(dayDoc(ds))); };
+  const isFresh = () => S.events.length + S.todos.length + S.routines.length + S.ledger.length + S.days.length === 0;
+  function onboardCard() {
+    if (!canWrite || prefs.onboarded || !isFresh()) return "";
+    return `<section class="onb"><h2>처음이시죠? 3분이면 돼요</h2>
+      <div class="step"><i>1</i><span><b>비서에게 말해 보기</b><small>"내일 저녁 8시 운동 넣어줘"처럼 말하면 알아서 넣어요${sample ? "" : " · Gemini 키가 필요해요"}</small></span><button class="btn sm" type="button" data-act="${sample ? "open-chat" : "settings"}">${sample ? "열기" : "키 넣기"}</button></div>
+      <div class="step"><i>2</i><span><b>매주 반복되는 일정 넣기</b><small>출근, 수업, 운동처럼 늘 있는 일정을 한 번만 넣어요</small></span><button class="btn sm" type="button" data-act="new-fixed">넣기</button></div>
+      <div class="step"><i>3</i><span><b>습관 하나 만들기</b><small>물 마시기, 10분 산책처럼 작은 것부터요</small></span><button class="btn sm" type="button" data-act="routines">만들기</button></div>
+      <button class="link" type="button" data-act="onb-skip" style="justify-self:end">안내 닫기</button></section>`;
+  }
+
   // ================================================================ render: home
   function renderToday() {
     const today = todayStr(), d = dayDoc(today), todays = eventsOn(today), open = openTodos();
@@ -1589,10 +1633,10 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
           <div class="cells" role="group" aria-label="오늘 에너지">${[1, 2, 3, 4, 5].map(v => `<button type="button" class="${v <= energy ? "on" : ""}" data-energy="${v}" aria-label="에너지 ${v}/5" aria-pressed="${v === energy}"></button>`).join("")}</div>
           <span class="lbl small muted">${energy ? `${energy} / 5` : "눌러서 기록"}</span></div>
       </section>
-      <section class="card"><h2>오늘의 브리핑</h2>
+      ${onboardCard()}
+      <section class="card"><h2>오늘 챙길 것</h2>
         ${insights().map(i => `<div class="insight" data-tone="${i.tone}"${i.act ? ` role="button" tabindex="0" data-act="${i.act}"${i.date ? ` data-date="${i.date}"` : ""} style="cursor:pointer"` : i.go ? ` role="button" tabindex="0" data-goto="${i.go}" style="cursor:pointer"` : ""}><span class="ico">${i.icon}</span><div><b>${esc(i.b)}</b>${i.s ? `<span>${esc(i.s)}</span>` : ""}</div></div>`).join("")}
       </section>
-      ${ddayCard()}
       <section class="card"><div class="h2row"><h2>중요한 일</h2><span class="muted small">최대 3개</span></div>
         <div>${starred.length ? starred.map(todoRow).join("") : `<div class="empty-line">아래 할 일 목록에서 ☆를 누르면 여기에 올라와요.</div>`}</div>
       </section>
@@ -1600,6 +1644,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
         <div class="tl">${todays.length ? todays.map(e => evRow(e, today)).join("") : `<div class="empty-line">오늘은 잡힌 일정이 없어요.</div>`}</div>
         ${canWrite ? `<button class="btn" type="button" data-act="new-event">+ 일정 추가</button>` : ""}
       </section>
+      ${ddayCard()}
       <section class="card" id="habits"><div class="h2row"><h2>이번 주 습관</h2>${canWrite ? `<button class="link blue" type="button" data-act="routines">관리</button>` : ""}</div>
         <div>${rts.length ? rts.map(r => habitRow(r, days, today)).join("") : `<div class="empty-line">지키고 싶은 습관을 '관리'에서 추가해 보세요. 매일, 요일, 주 몇 회 중에 고를 수 있어요.</div>`}</div>
       </section>
@@ -1793,6 +1838,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
           ${canWrite ? `<button class="btn" type="button" data-act="reflect" data-date="${today}">고치기</button>` : ""}`
         : `<h2>오늘은 어떤 하루였나요?</h2><p class="muted" style="margin:0">사진 한 장에 짧은 글을 남기거나, 글로만 한 줄 적어도 돼요.</p>${canWrite ? `<div class="startrow"><button class="btn big primary" type="button" data-act="reflect-photo" data-date="${today}">${ICON.camera}사진으로 기록하기</button><button class="btn big" type="button" data-act="reflect-text" data-date="${today}">${ICON.pen}글로만 기록하기</button></div>` : ""}`}
       </section>
+      ${(() => { const th = thenDates(); if (!th.length) return ""; return `<section class="card"><div class="h2row"><h2>그때 오늘</h2><button class="link blue" type="button" data-act="yearly">연간 보기</button></div><div class="then">${th.map(([label, ds]) => { const x = dayDoc(ds); return `<div class="jcard" role="button" tabindex="0" data-act="reflect" data-date="${ds}"><span class="when">${label} · ${longDate(ds)}</span>${heroHtml(ds)}<div class="jrow">${moodBadge(x)}<span><span class="t">${MOOD[x.mood] ? MOOD[x.mood].name : "기록"}</span>${entryLine(x) ? `<span class="s">${esc(entryLine(x))}</span>` : ""}</span></div></div>`; }).join("")}</div></section>`; })()}
       <div class="seg2" role="group" aria-label="일기 보기 방식"><button type="button" class="jv" data-jview="list" aria-pressed="${prefs.jview !== "cal"}">목록</button><button type="button" class="jv" data-jview="cal" aria-pressed="${prefs.jview === "cal"}">달력</button></div>
       ${prefs.jview === "cal" ? journalCal() : `<section class="card"><h2>지난 일기</h2>
         <div>${listHtml || `<div class="empty-line">아직 지난 일기가 없어요. 오늘부터 한 줄씩 쌓아 보세요.</div>`}</div>
@@ -1961,7 +2007,7 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
   document.querySelectorAll(".duepick").forEach(g => { const inp = g.querySelector('input[name="area"]'), b = g.querySelector(".areachip"); if (inp && b) b.setAttribute("aria-pressed", String(inp.value === "biz")); });
   document.addEventListener("change", e => { if (e.target.closest && e.target.closest(".duepick")) syncDue(); });
   try { document.fonts.ready.then(fitNumbers); } catch (e) {}
-  function goto(tab) { if (!TABS.includes(tab)) return; prefs.tab = tab; savePrefs(); renderAll(); window.scrollTo({ top: 0 }); }
+  function goto(tab) { if (!TABS.includes(tab)) return; const changed = prefs.tab !== tab; prefs.tab = tab; savePrefs(); renderAll(); window.scrollTo({ top: 0 }); if (changed) { const el = $("tab-" + tab); el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); } }
 
   // ================================================================ toast
   let toastTimer;
@@ -2207,6 +2253,10 @@ mark { background: var(--orange-soft); color: inherit; border-radius: 3px; paddi
   async function toggleTodo(id) {
     const t = S.todos.find(x => x.id === id); if (!t || !canWrite) return;
     const before = { ...t };
+    if (!t.done && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      const row = [...document.querySelectorAll("[data-todo-toggle]")].find(b => b.dataset.todoToggle === id)?.closest(".todo3");
+      if (row) { row.classList.add("zap"); row.querySelector(".chk")?.setAttribute("aria-pressed", "true"); await new Promise(res => setTimeout(res, 170)); }
+    }
     if (t.repeat && t.repeat !== "none" && !t.done) {
       const nd = nextDue(t);
       try { await put("todos", { ...t, due: nd, history: [...(t.history || []), todayStr()].slice(-60), lastDoneAt: new Date().toISOString() }); toast(`'${t.text}' 끝! 다음은 ${dayName(nd)}`, () => put("todos", before)); }
@@ -2560,6 +2610,44 @@ ${facts}
     const photos = S.photos.filter(x => inM(x.date)).sort((a, b) => (a.date + a.createdAt).localeCompare(b.date + b.createdAt));
     return { dim, elapsed, exp, inc, prevExp, trend, cats, focusT, fBest, habits, hRate, done, planned, entries, moods, energy: en.length ? en.reduce((a, b) => a + b, 0) / en.length : 0, photos };
   }
+  // six months of one number, ending at the month shown
+  function trendBars(ms, pick, label) {
+    const y = ms.getFullYear(), m = ms.getMonth();
+    const pts = [5, 4, 3, 2, 1, 0].map(k => { const d = new Date(y, m - k, 1); return { label: `${d.getMonth() + 1}월`, v: d > new Date() ? 0 : pick(monthReport(d)), cur: k === 0 }; });
+    const max = Math.max(1, ...pts.map(x => x.v));
+    if (!pts.some(x => x.v)) return "";
+    return `<div class="daybars mbars" style="height:80px">${pts.map(x => `<div class="${x.cur ? "today" : ""}"><b>${label(x.v)}</b><i style="height:${x.v / max * 100}%"></i><span>${x.label}</span></div>`).join("")}</div>`;
+  }
+  // ---- yearly review
+  let yrCursor = new Date().getFullYear();
+  function yearReport(y) {
+    const now = new Date(), months = [];
+    for (let i = 0; i < 12; i++) { const d = new Date(y, i, 1); if (d > now) { months.push(null); continue; } const rp = monthReport(d); months.push({ m: i + 1, exp: rp.exp, inc: rp.inc, focus: rp.focusT, hRate: rp.hRate, hasHabits: rp.habits.length > 0, entries: rp.entries.length, done: rp.done, moods: rp.moods }); }
+    const have = months.filter(Boolean), sum = f => have.reduce((a, x) => a + f(x), 0);
+    const moods = {}; for (const x of have) for (const [k, v] of Object.entries(x.moods)) moods[k] = (moods[k] || 0) + v;
+    const hm_ = have.filter(x => x.hasHabits);
+    const best = (f) => have.reduce((b, x) => (f(x) > (b ? f(b) : 0) ? x : b), null);
+    return { months, exp: sum(x => x.exp), inc: sum(x => x.inc), focus: sum(x => x.focus), entries: sum(x => x.entries), done: sum(x => x.done), hRate: hm_.length ? Math.round(hm_.reduce((a, x) => a + x.hRate, 0) / hm_.length) : 0, moods, bestExp: best(x => x.exp), bestFocus: best(x => x.focus), bestEntries: best(x => x.entries), monthsSeen: have.length };
+  }
+  function renderYearly() {
+    const y = yrCursor, rp = yearReport(y), cur = new Date().getFullYear();
+    $("yr-range").textContent = `${y}년`; $("yr-label").textContent = y === cur ? `올해 · ${rp.monthsSeen}개월째` : y === cur - 1 ? "지난해" : "";
+    document.querySelector('#yr-sheet [data-yr="1"]').disabled = y >= cur;
+    const bars = (pick, fmt, cls) => { const max = Math.max(1, ...rp.months.map(x => x ? pick(x) : 0)); return `<div class="daybars ybars" style="height:84px">${rp.months.map((x, i) => { const v = x ? pick(x) : 0; return `<div class="${i + 1 === new Date().getMonth() + 1 && y === cur ? "cur" : ""}${v ? "" : " zero"}"><b>${v ? fmt(v) : ""}</b><i style="height:${v / max * 100}%"></i><span>${i + 1}</span></div>`; }).join("")}</div>`; };
+    const shortWon = v => v >= 10000 ? `${Math.round(v / 10000)}만` : won(v);
+    $("yr-body").innerHTML = !rp.monthsSeen ? `<div class="empty-line">${y}년 기록이 없어요.</div>` : `
+      <div class="mstat"><div><span>올해 쓴 돈</span><b>${won(rp.exp)}</b></div><div><span>몰입</span><b>${hm(rp.focus)}</b></div><div><span>일기 쓴 날</span><b>${rp.entries}일</b></div></div>
+      <div class="mstat"><div><span>끝낸 할 일</span><b>${rp.done}개</b></div><div><span>습관 달성률</span><b>${rp.hRate ? rp.hRate + "%" : "–"}</b></div><div><span>들어온 돈</span><b class="plus">+${won(rp.inc)}</b></div></div>
+      <div class="wsec"><h3>달마다 쓴 돈 <span>${rp.bestExp && rp.bestExp.exp ? `가장 많이 쓴 달 ${rp.bestExp.m}월 ${won(rp.bestExp.exp)}원` : ""}</span></h3>${bars(x => x.exp, shortWon)}</div>
+      <div class="wsec"><h3>달마다 몰입 <span>${rp.bestFocus && rp.bestFocus.focus ? `가장 많이 한 달 ${rp.bestFocus.m}월 ${hm(rp.bestFocus.focus)}` : ""}</span></h3>${bars(x => x.focus, v => hm(v))}</div>
+      <div class="wsec"><h3>달마다 습관 달성률</h3>${bars(x => x.hRate, v => `${v}%`)}</div>
+      <div class="wsec"><h3>달마다 일기 쓴 날 <span>${rp.bestEntries && rp.bestEntries.entries ? `가장 많이 쓴 달 ${rp.bestEntries.m}월 ${rp.bestEntries.entries}일` : ""}</span></h3>${bars(x => x.entries, v => `${v}일`)}
+        ${Object.keys(rp.moods).length ? `<div class="moods">${MOODS.filter(mm => rp.moods[mm.id]).map(mm => `<span data-tone="${mm.tone}">${MOOD_ICON[mm.id]}${mm.name} ${rp.moods[mm.id]}</span>`).join("")}</div>` : ""}
+      </div>`;
+    fitNumbers();
+  }
+  function openYearly(y) { yrCursor = Math.min(y || new Date().getFullYear(), new Date().getFullYear()); renderYearly(); openSheet("sh-yearly", "yr-range"); }
+  $("yr-sheet").addEventListener("click", e => { const b = e.target.closest("[data-yr]"); if (b && !b.disabled) { yrCursor += Number(b.dataset.yr); renderYearly(); } });
   function renderMonthly() {
     const ms = moCursor, rp = monthReport(ms), y = ms.getFullYear(), m = ms.getMonth() + 1;
     const cur = firstOfMonth(new Date()), diff = (cur.getFullYear() - y) * 12 + cur.getMonth() - ms.getMonth();
@@ -2579,9 +2667,11 @@ ${facts}
       <div class="wsec"><h3>몰입 <span>${rp.fBest.v ? `가장 많이 한 날 ${dayName(rp.fBest.d)} ${hm(rp.fBest.v)}` : ""}</span></h3>
         <div class="wkbig">${hm(rp.focusT)}</div>
         <div class="muted small">하루 평균 ${hm(Math.round(rp.focusT / rp.elapsed))}</div>
+        ${trendBars(ms, x => x.focusT, v => v ? hm(v) : "")}
       </div>
       <div class="wsec"><h3>습관 <span>${rp.habits.length ? `달성률 ${rp.hRate}%` : ""}</span></h3>
         ${rp.habits.length ? rp.habits.map(h => `<div class="hbar"><span>${esc(h.text)}</span><div class="meter ${h.t && h.n >= h.t ? "good" : ""}" style="background:var(--card)"><i style="width:${h.t ? h.n / h.t * 100 : 0}%"></i></div><b>${h.n}/${h.t}</b></div>`).join("") : `<div class="muted small">등록한 습관이 없어요.</div>`}
+        ${rp.habits.length ? trendBars(ms, x => x.hRate, v => v ? `${v}%` : "") : ""}
       </div>
       <div class="wsec"><h3>할 일과 일정</h3>
         <div class="mstat"><div><span>끝낸 할 일</span><b>${rp.done}개</b></div><div><span>잡은 일정</span><b>${rp.planned}개</b></div><div><span>일기 쓴 날</span><b>${rp.entries.length}일</b></div></div>
@@ -2602,8 +2692,11 @@ ${facts}
   });
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-rp]"); if (!b || b.getAttribute("aria-pressed") === "true") return;
-    if (b.dataset.rp === "month") { const base = wkCursor || new Date(); $("sh-weekly").hidden = true; openMonthly(addDays(base, 3)); }
-    else { const now = new Date(), last = new Date(moCursor.getFullYear(), moCursor.getMonth() + 1, 0); $("sh-monthly").hidden = true; openWeekly(last < now ? last : now); }
+    const from = b.closest(".sheet-wrap").id;
+    $("sh-weekly").hidden = true; $("sh-monthly").hidden = true; $("sh-yearly").hidden = true;
+    if (b.dataset.rp === "year") openYearly(from === "sh-monthly" ? moCursor.getFullYear() : from === "sh-weekly" && wkCursor ? wkCursor.getFullYear() : new Date().getFullYear());
+    else if (b.dataset.rp === "month") openMonthly(from === "sh-yearly" ? new Date(yrCursor, yrCursor === new Date().getFullYear() ? new Date().getMonth() : 11, 1) : addDays(wkCursor || new Date(), 3));
+    else { const now = new Date(), last = from === "sh-yearly" ? new Date(yrCursor, 11, 31) : new Date(moCursor.getFullYear(), moCursor.getMonth() + 1, 0); openWeekly(last < now ? last : now); }
   });
 
   // ---- AI priorities for the to-do list
@@ -3022,6 +3115,8 @@ ${ev.join("\n")}
       if (act === "search") return openSearch();
       if (act === "prioritize") return prioritize();
       if (act === "brief") return makeBrief(false);
+      if (act === "onb-skip") { prefs.onboarded = true; savePrefs(); return renderToday(); }
+      if (act === "yearly") return openYearly(actEl.dataset.year ? Number(actEl.dataset.year) : new Date().getFullYear());
       if (act === "book-view") { prefs.book = actEl.dataset.book === "shop" ? "shop" : "personal"; savePrefs(); return renderMoney(); }
       if (act === "monthly") return openMonthly(actEl.dataset.date ? parse(actEl.dataset.date) : new Date());
       if (act === "catbudget") return openCatBudget();
