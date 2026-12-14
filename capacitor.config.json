@@ -1,0 +1,15 @@
+{
+  "appId": "io.github.zaen92.dayto",
+  "appName": "DAYTO",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "DAYTO",
+    "backgroundColor": "#f2f4f6"
+  },
+  "plugins": {
+    "Keyboard": { "resize": "native", "resizeOnFullScreen": true },
+    "SplashScreen": { "launchShowDuration": 0 },
+    "FirebaseAuthentication": { "skipNativeAuth": false, "providers": ["google.com", "apple.com"] }
+  }
+}

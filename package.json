@@ -1,0 +1,19 @@
+{
+  "name": "dayto",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DAYTO - 오늘을 계획하고 하루를 쌓아 가는 나만의 비서",
+  "scripts": {
+    "build": "node scripts/build-www.js",
+    "ios": "npm run build && npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor-firebase/authentication": "^9.0.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  }
+}
