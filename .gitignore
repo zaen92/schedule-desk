@@ -9,3 +9,4 @@ ios/App/App.xcodeproj/xcuserdata/
 !icon-*.png
 !apple-touch-icon.png
 !ios/**/*.png
+ios/App/CapApp-SPM/symlinks/
